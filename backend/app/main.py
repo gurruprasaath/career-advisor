@@ -190,6 +190,16 @@ def _journey_or_latest(db: Session, user: models.User, journey_id: int | None):
     return journey
 
 
+# ponytail: in-process lock, single worker; needs a DB unique constraint if multi-process
+_quiz_locks: dict[tuple[int, int], threading.Lock] = {}
+_quiz_locks_guard = threading.Lock()
+
+
+def _quiz_lock(user_id: int, step_id: int) -> threading.Lock:
+    with _quiz_locks_guard:
+        return _quiz_locks.setdefault((user_id, step_id), threading.Lock())
+
+
 QUIZ_UNAVAILABLE = "Quiz generator unavailable — is Ollama running?"
 
 
@@ -423,15 +433,16 @@ def get_step_quiz(step_id: int, db: Session = Depends(get_db),
                   current_user: models.User = Depends(get_current_user)):
     from .agents.quiz_agent import generate_quiz
     step = _get_owned_step(db, step_id, current_user)
-    quiz = crud.get_open_quiz(db, step.id, current_user.id)
-    if quiz is None:
-        try:
-            questions = generate_quiz(step.skill_name, step.objective)
-        except (llm.LLMUnavailable, ValueError) as e:
-            raise HTTPException(502, QUIZ_UNAVAILABLE) from e
-        if not questions:
-            raise HTTPException(502, QUIZ_UNAVAILABLE)
-        quiz = crud.create_quiz(db, step.id, current_user.id, questions, versions.prompt_version())
+    with _quiz_lock(current_user.id, step.id):
+        quiz = crud.get_open_quiz(db, step.id, current_user.id)
+        if quiz is None:
+            try:
+                questions = generate_quiz(step.skill_name, step.objective)
+            except (llm.LLMUnavailable, ValueError) as e:
+                raise HTTPException(502, QUIZ_UNAVAILABLE) from e
+            if not questions:
+                raise HTTPException(502, QUIZ_UNAVAILABLE)
+            quiz = crud.create_quiz(db, step.id, current_user.id, questions, versions.prompt_version())
     # correct_index is never sent to the client; QuizView drops it.
     return {"quiz_id": quiz.id, "questions": json.loads(quiz.questions_json)}
 

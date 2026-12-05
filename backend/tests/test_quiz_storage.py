@@ -145,3 +145,42 @@ def test_empty_question_list_is_502_and_nothing_stored(env, monkeypatch):
     db = Session()
     assert db.query(models.Quiz).count() == 0
     db.close()
+
+
+def test_stale_quiz_object_cannot_double_submit(env):
+    client, Session, h, sid, _ = env
+    q = _new(client, h, sid)
+    a, b = Session(), Session()
+    stale = a.get(models.Quiz, q["quiz_id"])  # loaded while still open
+    assert stale.submitted_at is None
+    assert crud.submit_quiz(b, b.get(models.Quiz, q["quiz_id"]), [0, 1, 2, 3]) == 100
+    with pytest.raises(crud.QuizAlreadySubmitted):
+        crud.submit_quiz(a, stale, [3, 3, 3, 3])
+    a.close(); b.close()
+    s = Session()
+    assert s.get(models.Quiz, q["quiz_id"]).score == 100
+    assert s.get(models.PathStep, sid).quiz_score == 100
+    s.close()
+
+
+def test_concurrent_first_requests_generate_once(env, monkeypatch):
+    import threading
+    import time
+    client, Session, h, sid, _ = env
+    calls = []
+
+    def slow(prompt, schema, **kw):
+        calls.append(1)
+        time.sleep(0.3)
+        return Quiz(questions=QS)
+
+    monkeypatch.setattr("app.agents.quiz_agent.chat_json", slow)
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(_new(client, h, sid))) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len(calls) == 1
+    assert len(out) == 2 and out[0]["quiz_id"] == out[1]["quiz_id"]
+    db = Session()
+    assert db.query(models.Quiz).count() == 1
+    db.close()

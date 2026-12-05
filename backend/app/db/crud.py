@@ -136,8 +136,14 @@ def submit_quiz(db: Session, quiz: models.Quiz, answers: list[int]) -> int:
     correct = sum(1 for q, a in zip(questions, answers)
                   if 0 <= a < len(q["options"]) and a == q["correct_index"])
     score = round(correct / len(questions) * 100)
-    quiz.score = score
-    quiz.submitted_at = datetime.datetime.utcnow()
+    # Atomic claim: only one concurrent submitter flips submitted_at from NULL.
+    claimed = (db.query(models.Quiz)
+               .filter(models.Quiz.id == quiz.id, models.Quiz.submitted_at.is_(None))
+               .update({"score": score, "submitted_at": datetime.datetime.utcnow()},
+                       synchronize_session=False))
+    if claimed != 1:
+        db.rollback()
+        raise QuizAlreadySubmitted()
     step = db.get(models.PathStep, quiz.step_id)
     step.quiz_score = score
     _derive_status(step)

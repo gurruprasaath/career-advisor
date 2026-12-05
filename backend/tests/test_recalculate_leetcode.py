@@ -58,7 +58,7 @@ def test_recalculate_journey_writes_leetcode_depth_only_for_dsa_skill():
 
     with patch("app.agents.planner_agent.build_path", return_value=(fake_path, [])), \
          patch("app.agents.verifier_agent.verify_path", return_value=(fake_critique, [])), \
-         patch("app.agents.competency_agent.get_llm", side_effect=RuntimeError("no llm")):
+         patch("app.agents.competency_agent.explain_competencies", return_value={}):
         recalculate_journey(journey.id, db, user)
 
     dsa_row = crud.get_latest_competency(db, user.id, "problem-solving")

@@ -84,9 +84,11 @@ def advise(request: AdviseRequest, token: str = Depends(OAuth2PasswordBearer(tok
                 gap_report_json=result.gap_report.model_dump_json(),
                 hours_per_week=request.hours_per_week)
             crud.create_path_steps(db, journey.id, result.path.steps)
-            from .agents.competency_agent import assess_competency
+            from .agents.competency_agent import (
+                assess_competency, explain_competencies, signals_str)
             leetcode_snapshot = crud.get_leetcode_snapshot(user)
             rows = []
+            rationale_items = []
             for skill in result.profile.skills:
                 lc_depth = leetcode.depth_for_skill(skill.skill_id, leetcode_snapshot)
                 depth_score, rationale = assess_competency(
@@ -97,6 +99,15 @@ def advise(request: AdviseRequest, token: str = Depends(OAuth2PasswordBearer(tok
                     "confidence_rating": None, "has_github_evidence": False,
                     "leetcode_depth": lc_depth, "rationale": rationale,
                 })
+                if lc_depth is not None:  # no-signal skills keep the resume template
+                    rationale_items.append({
+                        "skill_id": skill.skill_id, "skill_name": skill.name,
+                        "depth": depth_score,
+                        "signals": signals_str(skill.depth_score, None, None, False, lc_depth)})
+            texts = explain_competencies(rationale_items)
+            for r in rows:
+                if r["skill_id"] in texts:
+                    r["rationale"] = texts[r["skill_id"]]
             crud.create_competency_history_batch(db, rows)
         return result
     except ValueError as e:  # e.g. unknown role
@@ -558,7 +569,7 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     profile = StudentProfile(hours_per_week=journey.hours_per_week,
                              target_role=journey.target_role, skills=skills)
 
-    from .agents.competency_agent import assess_competency
+    from .agents.competency_agent import assess_competency, explain_competencies, signals_str
     github_evidence = crud.get_github_evidence_by_skill(db, current_user.id)
     leetcode_snapshot = crud.get_leetcode_snapshot(current_user)
     recency_cutoff = datetime.utcnow() - timedelta(days=180)
@@ -574,6 +585,7 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     # recalculation is known to succeed (below the "no steps" guard) — a
     # history row must never describe a reassessment that never took effect.
     pending_history: list[dict] = []
+    rationale_items: list = []
 
     for s in profile.skills:
         if s.skill_id in remaining_skill_ids:
@@ -596,6 +608,15 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
                     "has_github_evidence": has_github, "leetcode_depth": lc_depth,
                     "rationale": rationale,
                 })
+                rationale_items.append({
+                    "skill_id": s.skill_id, "skill_name": s.name, "depth": new_depth,
+                    "signals": signals_str(resume_prior, step.quiz_score,
+                                           step.confidence_rating, has_github, lc_depth)})
+
+    texts = explain_competencies(rationale_items)
+    for row in pending_history:
+        if row["skill_id"] in texts:
+            row["rationale"] = texts[row["skill_id"]]
 
     path, _notes = build_path(profile, partial_gap_report, revision_request=revision_request)
     critique, _notes2 = verify_path(path, partial_gap_report, profile)

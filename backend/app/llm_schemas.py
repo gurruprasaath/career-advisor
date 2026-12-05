@@ -124,3 +124,30 @@ class PlanDraft(BaseModel):
             except ValidationError:
                 pass
         return good
+
+
+class RationaleOut(BaseModel):
+    skill_id: str
+    rationale: str = ""
+
+    @field_validator("rationale", mode="before")
+    @classmethod
+    def _none_to_empty(cls, v):
+        return "" if v is None else v
+
+
+class Rationales(BaseModel):
+    items: list[RationaleOut]
+
+    @field_validator("items", mode="before")
+    @classmethod
+    def _drop_bad(cls, v):
+        if not isinstance(v, list):
+            return v
+        good = []
+        for item in v:
+            try:
+                good.append(RationaleOut.model_validate(item))
+            except ValidationError:
+                pass
+        return good

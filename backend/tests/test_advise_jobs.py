@@ -221,6 +221,31 @@ def test_real_graph_fails_and_is_not_cached_when_ollama_down(env, monkeypatch):
     assert retry["job_id"] != view["job_id"] and retry["cached"] is False
 
 
+def test_job_fails_fast_at_the_next_event_after_a_swallowed_llm_failure(env, monkeypatch):
+    import httpx
+
+    from app.core import llm
+
+    client, _ = env
+    reached = []
+
+    def degrading(request, on_event):
+        try:  # an agent swallows LLMUnavailable and degrades
+            llm._chat("p", 0.0, 16)
+        except LLMUnavailable:
+            pass
+        on_event("profile", "keyword scan")
+        reached.append("after")  # the job must not keep going for minutes
+        return _result(request.target_role)
+
+    monkeypatch.setattr("app.core.llm.httpx.post", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("refused")))
+    monkeypatch.setattr(jobs, "stream_advisor", degrading)
+    view = client.post("/api/advise", json=_body(),
+                       headers=register_and_login(client, "a@example.com")).json()
+    assert view["status"] == "failed" and "Ollama stopped responding" in view["error"]
+    assert reached == []
+
+
 @pytest.mark.parametrize("exc, expected", [
     (ValueError("No postings found for role 'X'"), "No postings found for role 'X'"),
     (TimeoutError(), "Analysis took longer than 5 minutes and was stopped."),

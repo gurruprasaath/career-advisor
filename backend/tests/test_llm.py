@@ -106,10 +106,49 @@ def test_validation_retry_varies_seed(fake_post):
     assert seeds == [42, 43]
 
 
-def test_unavailable_raises_are_counted(fake_post):
+def test_tracker_records_failures_in_its_own_context(fake_post):
     from app.core import llm
     fake_post.side_effect = httpx.ConnectError("refused")
-    before = llm.unavailable_count()
-    with pytest.raises(LLMUnavailable):
+    with llm.track_llm_failures() as fails:
+        with pytest.raises(LLMUnavailable):
+            chat_text("p")
+    assert len(fails) == 1
+    with pytest.raises(LLMUnavailable):  # outside any tracker: nothing recorded, no error
         chat_text("p")
-    assert llm.unavailable_count() == before + 1
+    assert len(fails) == 1
+
+
+def test_failure_in_another_thread_does_not_reach_the_job_tracker(fake_post):
+    import threading
+    from app.core import llm
+    fake_post.side_effect = httpx.ConnectError("refused")
+    errors = []
+
+    def other_request():
+        try:
+            llm._chat("p", 0.0, 16)
+        except LLMUnavailable as e:
+            errors.append(e)
+
+    with llm.track_llm_failures() as fails:
+        t = threading.Thread(target=other_request)
+        t.start()
+        t.join()
+    assert len(errors) == 1 and fails == []
+
+
+def test_tracker_sees_failures_in_copied_contexts(fake_post):
+    import contextvars
+    from concurrent.futures import ThreadPoolExecutor
+    from app.core import llm
+    fake_post.side_effect = httpx.ConnectError("refused")
+
+    def call():
+        with pytest.raises(LLMUnavailable):
+            llm._chat("p", 0.0, 16)
+
+    with llm.track_llm_failures() as fails:
+        contextvars.copy_context().run(call)
+        with ThreadPoolExecutor(1) as ex:
+            ex.submit(contextvars.copy_context().run, call).result()
+    assert len(fails) == 2

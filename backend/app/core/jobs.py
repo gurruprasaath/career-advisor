@@ -22,7 +22,7 @@ from ..providers import leetcode
 from ..schemas import AdviseJobView, AdviseRequest, AdvisorResult
 from . import versions
 from .graph import stream_advisor
-from .llm import LLMUnavailable, unavailable_count
+from .llm import LLMUnavailable, track_llm_failures
 
 log = logging.getLogger(__name__)
 
@@ -73,6 +73,11 @@ def _readable_error(e: Exception) -> str:
     return f"Unexpected error: {type(e).__name__}"
 
 
+def _raise_if_llm_failed(fails: list) -> None:
+    if fails:
+        raise LLMUnavailable(f"Ollama stopped responding during the analysis: {fails[0]}")
+
+
 def run_job(job_id: str) -> None:
     db = SessionLocal()
     try:
@@ -89,16 +94,17 @@ def run_job(job_id: str) -> None:
             t = round(time.monotonic() - started, 2)
             if t > JOB_TIMEOUT_S:
                 raise TimeoutError
+            _raise_if_llm_failed(fails)  # fail fast, not after a degraded run or the timeout
             events.append({"t": t, "stage": stage, "msg": msg})
             job.events_json = json.dumps(events)
             db.commit()
 
         try:
-            llm_failures = unavailable_count()
-            result = stream_advisor(req, on_event)
-            if unavailable_count() != llm_failures:
-                # agents degrade instead of raising; a degraded run must not be cached as done
-                raise LLMUnavailable("Ollama stopped responding during the analysis")
+            # per job: a failure on another thread (quiz, repo chat) never lands here
+            with track_llm_failures() as fails:
+                result = stream_advisor(req, on_event)
+            # agents degrade instead of raising; a degraded run must not be cached as done
+            _raise_if_llm_failed(fails)
             _write_success(db, job, req, result)  # commits everything at once
         except Exception as e:
             db.rollback()  # discards any half-written journey/steps/history

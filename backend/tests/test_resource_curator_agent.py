@@ -1,17 +1,12 @@
 """Resource Curator Agent: mocked-LLM tests mirroring test_quiz_agent.py's
 pattern — retrieval is mocked (courses_collection, search_youtube_videos) so
 these run offline with no real Chroma/YouTube calls."""
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-from app.agents.resource_curator_agent import curate_resources
+from app.agents.resource_curator_agent import curate_resources_batch
+from app.core.llm import LLMUnavailable
+from app.llm_schemas import CuratorPicks, SkillPicks
 from app.schemas import PathResource
-
-
-def _mock_llm_response(content):
-    resp = MagicMock()
-    resp.content = content
-    return resp
 
 
 def _catalog_hits(n):
@@ -28,73 +23,87 @@ def _no_courses():
     return {"ids": [], "metadatas": []}
 
 
-def test_valid_picks_pass_through():
-    picks = json.dumps({"picks": [{"candidate_id": "course-1", "justification": "fits"},
-                                   {"candidate_id": "course-2", "justification": "fits"}]})
-    with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=[]), \
-         patch("app.agents.resource_curator_agent.courses_collection") as mock_courses, \
-         patch("app.agents.resource_curator_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.resource_curator_agent.invoke_llm") as mock_invoke:
-        mock_courses.return_value.get.return_value = _catalog_hits(4)
-        mock_invoke.return_value = _mock_llm_response(picks)
-        resources = curate_resources("python", "Python", 5, "Learn Python basics", k=2)
+def _item(sid="python"):
+    return {"skill_id": sid, "skill_name": sid.title(), "depth_score": 5, "objective": "Learn basics"}
 
-    assert {r.course_id for r in resources} == {"course-1", "course-2"}
+
+def _run(items, picks=None, n=4, exc=None):
+    """Run the batch with per-skill catalog hits ids '<sid>-i'; returns (result, chat_json mock)."""
+    def get(where):
+        sid = where["skill_id"]
+        return {"ids": [f"{sid}-{i}" for i in range(n)],
+                "metadatas": [{"title": f"{sid} {i}", "provider": "Udemy",
+                               "url": f"https://ex.com/{sid}/{i}", "free": True} for i in range(n)]}
+    with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=[]), \
+         patch("app.agents.resource_curator_agent.with_fresh", side_effect=lambda _c, fn: fn(type("C", (), {"get": staticmethod(lambda where: get(where))}))), \
+         patch("app.agents.resource_curator_agent.chat_json") as cj:
+        if exc:
+            cj.side_effect = exc
+        else:
+            cj.return_value = picks
+        return curate_resources_batch(items, k=2), cj
+
+
+def _ids(res, sid):
+    return [r.course_id for r in res[sid]]
+
+
+def test_valid_picks_pass_through():
+    res, _ = _run([_item()], CuratorPicks(picks=[SkillPicks(skill_id="python", candidate_ids=["python-1", "python-2"])]))
+    assert set(_ids(res, "python")) == {"python-1", "python-2"}
 
 
 def test_invented_candidate_id_is_dropped():
-    picks = json.dumps({"picks": [{"candidate_id": "course-1", "justification": "fits"},
-                                   {"candidate_id": "not-a-real-id", "justification": "hallucinated"}]})
-    with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=[]), \
-         patch("app.agents.resource_curator_agent.courses_collection") as mock_courses, \
-         patch("app.agents.resource_curator_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.resource_curator_agent.invoke_llm") as mock_invoke:
-        mock_courses.return_value.get.return_value = _catalog_hits(4)
-        mock_invoke.return_value = _mock_llm_response(picks)
-        resources = curate_resources("python", "Python", 5, "Learn Python basics", k=2)
-
-    assert [r.course_id for r in resources] == ["course-1"]
+    res, _ = _run([_item()], CuratorPicks(picks=[SkillPicks(skill_id="python", candidate_ids=["python-1", "bogus"])]))
+    assert _ids(res, "python") == ["python-1"]
 
 
 def test_all_invalid_picks_trigger_deterministic_fallback():
-    picks = json.dumps({"picks": [{"candidate_id": "bogus-1"}, {"candidate_id": "bogus-2"}]})
-    with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=[]), \
-         patch("app.agents.resource_curator_agent.courses_collection") as mock_courses, \
-         patch("app.agents.resource_curator_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.resource_curator_agent.invoke_llm") as mock_invoke:
-        mock_courses.return_value.get.return_value = _catalog_hits(4)
-        mock_invoke.return_value = _mock_llm_response(picks)
-        resources = curate_resources("python", "Python", 5, "Learn Python basics", k=2)
-
-    # Falls back to the deterministic first-k of the retrieved candidate pool.
-    assert [r.course_id for r in resources] == ["course-0", "course-1"]
+    res, _ = _run([_item()], CuratorPicks(picks=[SkillPicks(skill_id="python", candidate_ids=["b1", "b2"])]))
+    assert _ids(res, "python") == ["python-0", "python-1"]
 
 
 def test_duplicate_picks_are_deduped():
-    picks = json.dumps({"picks": [{"candidate_id": "course-1"}, {"candidate_id": "course-1"},
-                                   {"candidate_id": "course-2"}]})
-    with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=[]), \
-         patch("app.agents.resource_curator_agent.courses_collection") as mock_courses, \
-         patch("app.agents.resource_curator_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.resource_curator_agent.invoke_llm") as mock_invoke:
-        mock_courses.return_value.get.return_value = _catalog_hits(4)
-        mock_invoke.return_value = _mock_llm_response(picks)
-        resources = curate_resources("python", "Python", 5, "Learn Python basics", k=2)
-
-    ids = [r.course_id for r in resources]
-    assert ids == ["course-1", "course-2"]
-    assert len(ids) == len(set(ids))
+    res, _ = _run([_item()], CuratorPicks(picks=[SkillPicks(skill_id="python", candidate_ids=["python-1", "python-1", "python-2"])]))
+    assert _ids(res, "python") == ["python-1", "python-2"]
 
 
 def test_mock_youtube_results_never_enter_candidate_pool():
-    mock_yt = [PathResource(course_id="yt-mock-0", title="Sample Video for x",
-                             provider="YouTube (Fallback)",
-                             url="https://www.youtube.com/watch?v=dQw4w9WgXcQ", free=True)]
+    mock_yt = [PathResource(course_id="yt-mock-0", title="Sample", provider="YouTube (Fallback)",
+                            url="https://www.youtube.com/watch?v=x", free=True)]
     with patch("app.agents.resource_curator_agent.search_youtube_videos", return_value=mock_yt), \
-         patch("app.agents.resource_curator_agent.courses_collection") as mock_courses:
-        mock_courses.return_value.get.return_value = _no_courses()
-        resources = curate_resources("python", "Python", 5, "Learn Python basics", k=2)
+         patch("app.agents.resource_curator_agent.with_fresh", return_value={"ids": [], "metadatas": []}):
+        res = curate_resources_batch([_item()], k=2)
+    assert res["python"] == []
 
-    # No real candidates at all (mock yt excluded, no catalog hits) -> empty, not the mock.
-    assert resources == []
-    assert all(not r.course_id.startswith("yt-mock-") for r in resources)
+
+def test_one_llm_call_for_many_steps():
+    items = [_item(f"s{i}") for i in range(5)]
+    _, cj = _run(items, CuratorPicks(picks=[]))
+    assert cj.call_count == 1
+    prompt = cj.call_args.args[0]
+    assert all(f"s{i}-0" in prompt for i in range(5))
+
+
+def test_skips_llm_when_all_have_k_or_fewer():
+    res, cj = _run([_item("a"), _item("b")], n=2)
+    assert cj.call_count == 0
+    assert _ids(res, "a") == ["a-0", "a-1"]
+
+
+def test_unknown_ids_fall_back_per_skill():
+    picks = CuratorPicks(picks=[SkillPicks(skill_id="a", candidate_ids=["x", "y"]),
+                                SkillPicks(skill_id="b", candidate_ids=["b-3", "b-2"])])
+    res, _ = _run([_item("a"), _item("b")], picks)
+    assert _ids(res, "a") == ["a-0", "a-1"]
+    assert _ids(res, "b") == ["b-3", "b-2"]
+
+
+def test_llm_unavailable_falls_back_to_first_k():
+    res, _ = _run([_item()], exc=LLMUnavailable("down"))
+    assert _ids(res, "python") == ["python-0", "python-1"]
+
+
+def test_value_error_falls_back_to_first_k():
+    res, _ = _run([_item()], exc=ValueError("bad json"))
+    assert _ids(res, "python") == ["python-0", "python-1"]

@@ -70,3 +70,34 @@ class InterviewTipsDraft(BaseModel):
     focus_topics: list[str]
     common_questions: list[str]
     advice: str
+
+
+class SkillPicks(BaseModel):
+    skill_id: str
+    candidate_ids: list[str]
+
+
+class CuratorPicks(BaseModel):
+    picks: list[SkillPicks]
+
+
+class PlanStepDraft(BaseModel):
+    skill_id: str
+    objective: str = ""
+    milestone: str = ""
+    # Unbounded on purpose: the planner replaces out-of-range/zero weeks with a
+    # deterministic estimate, so a bad number must not discard the whole draft.
+    estimated_weeks: float = 0.0
+
+    @field_validator("estimated_weeks", mode="before")
+    @classmethod
+    def _tolerant_weeks(cls, v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return 0.0
+
+
+class PlanDraft(BaseModel):
+    steps: list[PlanStepDraft]
+    rationale: str = ""

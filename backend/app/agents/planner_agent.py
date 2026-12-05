@@ -8,11 +8,11 @@ that verified scaffold.
 """
 import logging
 
-from ..config import get_settings
-from ..core.llm import LLMUnavailable, extract_json, get_llm, invoke_llm
+from ..core.llm import LLMUnavailable, chat_json
 from ..core.taxonomy import prerequisite_order, roadmap_url_for, select_subtopics
+from ..llm_schemas import PlanDraft
 from ..schemas import GapReport, LearningPath, PathResource, PathStep, StudentProfile
-from .resource_curator_agent import curate_resources
+from .resource_curator_agent import CurateItem, curate_resources_batch
 
 log = logging.getLogger(__name__)
 
@@ -78,16 +78,14 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
     llm_steps: dict[str, dict] = {}
     rationale = ""
     try:
-        llm = get_llm(get_settings().planner_model)
-        response = invoke_llm(llm, PLAN_PROMPT.format(
+        draft = chat_json(PLAN_PROMPT.format(
             role=gap_report.target_role, hours=profile.hours_per_week,
             skills_block=skills_block, revision_block=revision_block,
-        ))
-        data = extract_json(response.content)
-        rationale = str(data.get("rationale", ""))
-        for step in data.get("steps", []):
-            if step.get("skill_id") in gap_by_id:
-                llm_steps[step["skill_id"]] = step
+        ), PlanDraft)
+        rationale = draft.rationale
+        for step in draft.steps:
+            if step.skill_id in gap_by_id:
+                llm_steps[step.skill_id] = step.model_dump()
     except LLMUnavailable as e:
         notes.append(f"Planner ran WITHOUT the LLM (template objectives): {e}")
     except Exception as e:
@@ -95,6 +93,7 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
         notes.append(f"Planner LLM failed ({type(e).__name__}); used template objectives.")
 
     steps: list[PathStep] = []
+    curate_items: list[CurateItem] = []
     for order, sid in enumerate(ordered_ids, start=1):
         gap = gap_by_id[sid]
         llm_step = llm_steps.get(sid, {})
@@ -117,19 +116,23 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
                 
         obj_text = str(llm_step.get("objective", "")) or f"Reach {gap.required_level} level in {gap.name} (demanded by {gap.demand_share:.0%} of {gap_report.target_role} postings)."
 
-        # curate_resources makes one LLM call per step (up to MAX_PATH_SKILLS
-        # per plan) where the old first-k selection made zero — a known,
-        # accepted latency tradeoff for real curated resources, not a bug.
+        curate_items.append({"skill_id": sid, "skill_name": gap.name,
+                             "depth_score": depth_score, "objective": obj_text})
         steps.append(PathStep(
             order=order, skill_id=sid, skill_name=gap.name,
             objective=obj_text,
             milestone=str(llm_step.get("milestone", ""))
                 or f"Complete a hands-on exercise or mini-project using {gap.name}.",
-            resources=curate_resources(sid, gap.name, depth_score, obj_text),
+            resources=[],
             estimated_weeks=weeks,
             subtopics=subtopics,
             roadmap_url=roadmap_url_for(sid),
         ))
+
+    # One batched curator call for the whole plan pass.
+    curated = curate_resources_batch(curate_items)
+    for step in steps:
+        step.resources = curated.get(step.skill_id, [])
 
     path = LearningPath(
         target_role=gap_report.target_role, steps=steps,

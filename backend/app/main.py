@@ -285,7 +285,7 @@ def list_analyzed_repos(token: str = Depends(oauth2_scheme), db: Session = Depen
 _quiz_cache: dict[int, list[dict]] = {}
 
 # Maps a gap report's current_level onto planner_agent's depth_score scale
-# (see resource_curator_agent.curate_resources's depth_score < 4 / < 8 cutoffs
+# (see resource_curator_agent.curate_resources_batch's depth_score < 4 / < 8 cutoffs
 # for beginner/intermediate/advanced) — used only as the fallback prior when
 # no CompetencyHistory exists yet for a skill (see recalculate_journey).
 _LEVEL_TO_DEPTH = {"none": 1, "beginner": 2, "intermediate": 5, "advanced": 9}

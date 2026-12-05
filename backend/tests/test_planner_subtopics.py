@@ -1,8 +1,10 @@
 """build_path attaches curated sub-topics + roadmap links and uses them in the
 prompt and the fallback week estimate. LLM and resource curation are patched."""
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from app.agents.planner_agent import WEEKS_PER_SUBTOPIC, build_path
+from app.core.llm import LLMUnavailable
+from app.llm_schemas import PlanDraft, PlanStepDraft
 from app.core.taxonomy import roadmap_url_for, select_subtopics
 from app.schemas import GapReport, SkillGap, StudentProfile
 
@@ -15,18 +17,17 @@ def _gap(sid, name, current, required):
 GAPS = [_gap("python", "Python", "none", "advanced"), _gap("sql", "SQL", "beginner", "intermediate")]
 
 
-def _build(hours=10, llm_content=None):
+def _build(hours=10, draft=None):
     profile = StudentProfile(hours_per_week=hours, target_role="Backend Developer")
     report = GapReport(target_role="Backend Developer", gaps=GAPS)
-    with patch("app.agents.planner_agent.curate_resources", return_value=[]):
-        if llm_content is None:
-            with patch("app.agents.planner_agent.get_llm", side_effect=RuntimeError("no llm")):
+    batch = lambda items, k=2: {i["skill_id"]: [] for i in items}
+    with patch("app.agents.planner_agent.curate_resources_batch", side_effect=batch):
+        if draft is None:
+            with patch("app.agents.planner_agent.chat_json", side_effect=LLMUnavailable("no llm")):
                 return build_path(profile, report)
-        with patch("app.agents.planner_agent.get_llm"), \
-             patch("app.agents.planner_agent.invoke_llm",
-                   return_value=MagicMock(content=llm_content)) as invoke:
+        with patch("app.agents.planner_agent.chat_json", return_value=draft) as cj:
             path, notes = build_path(profile, report)
-            return path, notes, invoke.call_args.args[1]
+            return path, notes, cj.call_args.args[0]
 
 
 def test_steps_carry_selected_subtopics_and_roadmap_url():
@@ -46,7 +47,7 @@ def test_fallback_weeks_scale_with_subtopic_count_and_hours():
 
 
 def test_prompt_lists_each_steps_subtopics():
-    _path, _notes, prompt = _build(llm_content='{"steps": [], "rationale": "r"}')
+    _path, _notes, prompt = _build(draft=PlanDraft(steps=[], rationale="r"))
     for sid, cur, req in (("python", "none", "advanced"), ("sql", "beginner", "intermediate")):
         for t in select_subtopics(sid, cur, req):
             assert t.name in prompt
@@ -59,3 +60,29 @@ def test_step_without_subtopics_is_estimated_as_one_subtopic():
         path, _ = _build(hours=5)
     assert path.steps
     assert all(s.estimated_weeks == 1.5 and s.subtopics == [] for s in path.steps)
+
+
+def test_planner_makes_one_batched_curation_call():
+    profile = StudentProfile(hours_per_week=10, target_role="Backend Developer")
+    report = GapReport(target_role="Backend Developer", gaps=GAPS)
+    with patch("app.agents.planner_agent.chat_json", side_effect=LLMUnavailable("x")), \
+         patch("app.agents.planner_agent.curate_resources_batch", return_value={}) as cb:
+        path, notes = build_path(profile, report)
+    assert cb.call_count == 1
+    assert {i["skill_id"] for i in cb.call_args.args[0]} == {"python", "sql"}
+    assert path.steps and all(s.resources == [] for s in path.steps)
+    assert any("WITHOUT the LLM" in n for n in notes)
+
+
+def test_draft_values_used_unknown_skill_dropped_bad_weeks_replaced():
+    draft = PlanDraft(rationale="why", steps=[
+        PlanStepDraft(skill_id="python", objective="Obj P", milestone="Mile P", estimated_weeks=3),
+        PlanStepDraft(skill_id="sql", objective="Obj S", milestone="Mile S", estimated_weeks=99),
+        PlanStepDraft(skill_id="nonsense", objective="x", milestone="y", estimated_weeks=1)])
+    path, _, _ = _build(draft=draft)
+    by_id = {s.skill_id: s for s in path.steps}
+    assert set(by_id) == {"python", "sql"}
+    assert by_id["python"].objective == "Obj P" and by_id["python"].estimated_weeks == 3
+    assert by_id["sql"].milestone == "Mile S"
+    assert by_id["sql"].estimated_weeks != 99 and 0.5 <= by_id["sql"].estimated_weeks <= 8
+    assert path.rationale == "why"

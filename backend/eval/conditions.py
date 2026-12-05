@@ -147,12 +147,12 @@ Return ONLY JSON: {{"resources": [{{"title": "...", "provider": "...", "url": "h
 @contextmanager
 def no_retrieval():
     """Planner without catalogue retrieval: the LLM proposes resources freely (nothing is looked up)."""
-    orig = planner.curate_resources
+    orig = planner.curate_resources_batch
 
-    def free_resources(skill_id, skill_name, depth_score, objective, k=2):
+    def free_one(skill_id, skill_name, depth_score, objective, k=2):
         level = "beginner" if depth_score < 4 else "intermediate" if depth_score < 8 else "advanced"
         try:
-            resp = planner.invoke_llm(get_llm(get_settings().planner_model),
+            resp = invoke_llm(get_llm(get_settings().planner_model),
                                       FREE_RESOURCE_PROMPT.format(k=k, skill=skill_name, level=level))
             data = extract_json(resp.content)
             items = data.get("resources", []) if isinstance(data, dict) else data
@@ -162,11 +162,15 @@ def no_retrieval():
         except Exception:
             return []
 
-    planner.curate_resources = free_resources
+    def free_resources(items, k=2):
+        return {i["skill_id"]: free_one(i["skill_id"], i["skill_name"], i["depth_score"], i["objective"], k)
+                for i in items}
+
+    planner.curate_resources_batch = free_resources
     try:
         yield
     finally:
-        planner.curate_resources = orig
+        planner.curate_resources_batch = orig
 
 
 # --------------------------------------------------------------------------------------

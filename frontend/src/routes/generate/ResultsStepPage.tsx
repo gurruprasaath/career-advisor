@@ -1,18 +1,23 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useAdviseJob } from '../../api/advise'
 import Results from '../../components/Results'
 import WizardSteps from './WizardSteps'
 import { clearWizardState, loadWizardState } from './wizardStorage'
 
 export default function ResultsStepPage() {
   const navigate = useNavigate()
-  const { result } = loadWizardState()
+  const [params] = useSearchParams()
+  const jobId = params.get('job') ?? loadWizardState().jobId ?? null
+  const { data: job, error } = useAdviseJob(jobId)
 
   useEffect(() => {
-    if (!result) navigate('/generate/profile', { replace: true })
-  }, [result, navigate])
+    if (!jobId) navigate('/generate', { replace: true })
+  }, [jobId, navigate])
 
-  if (!result) return null
+  if (!jobId) return null
+  if (error) return <div className="error-box">Could not load results: {error.message}</div>
+  if (!job || !job.result) return <div className="spinner" />
 
   const restart = () => {
     clearWizardState()
@@ -22,7 +27,7 @@ export default function ResultsStepPage() {
   return (
     <>
       <WizardSteps current={3} />
-      <Results result={result} onRestart={restart} />
+      <Results result={job.result} journeyId={job.journey_id} onRestart={restart} />
     </>
   )
 }

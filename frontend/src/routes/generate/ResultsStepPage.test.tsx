@@ -6,12 +6,15 @@ import ResultsStepPage from './ResultsStepPage'
 import { loadWizardState, saveWizardState } from './wizardStorage'
 import { ADVISOR_RESULT_FIXTURE } from '../../test/fixtures'
 
-function renderPage() {
+const fetchMock = vi.fn()
+
+function renderPage(entry = '/generate/results') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/generate/results']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
+          <Route path="/generate" element={<p>Generate Home</p>} />
           <Route path="/generate/profile" element={<p>Profile Step</p>} />
           <Route path="/generate/results" element={<ResultsStepPage />} />
         </Routes>
@@ -24,35 +27,49 @@ describe('ResultsStepPage', () => {
   beforeEach(() => {
     sessionStorage.clear()
     vi.unstubAllGlobals()
-    // Results now also renders RecommendedJobsView/InterviewTipsView, each
-    // firing its own request — stub both endpoints so this page-navigation
-    // test isn't tripped up by unrelated network calls.
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      if (url.includes('/api/jobs/recommendations')) {
-        return Promise.resolve({ ok: true, status: 200, json: async () => ([]) } as Response)
+    fetchMock.mockReset()
+    const ok = (b: unknown) => Promise.resolve({ ok: true, status: 200, json: async () => b } as Response)
+    fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith('/api/advise/jobs/')) {
+        return ok({
+          job_id: 'j1', status: 'done', cached: false, events: [],
+          result: ADVISOR_RESULT_FIXTURE, error: null, journey_id: 7,
+        })
       }
+      if (url.includes('/api/jobs/recommendations')) return ok([])
       if (url.includes('/api/interview-tips')) {
-        return Promise.resolve({
-          ok: true, status: 200,
-          json: async () => ({ role: 'Data Engineer', focus_topics: [], common_questions: [], advice: '' }),
-        } as Response)
+        return ok({ role: 'Data Engineer', focus_topics: [], common_questions: [], advice: '' })
       }
       throw new Error(`unexpected fetch in test: ${url}`)
-    }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
   })
 
-  it('redirects to the profile step when there is no result saved', async () => {
+  it('redirects to /generate when there is no job id', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByText('Profile Step')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Generate Home')).toBeInTheDocument())
   })
 
-  it('renders the results and clears state on restart', async () => {
-    saveWizardState({ result: ADVISOR_RESULT_FIXTURE })
+  it('loads by ?job= and passes journey_id to jobs and tips', async () => {
+    renderPage('/generate/results?job=j1')
+
+    await screen.findByText('↺ Start over')
+    expect(fetchMock).toHaveBeenCalledWith('/api/advise/jobs/j1', expect.anything())
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([u]) => u as string)
+      expect(urls).toContain('/api/jobs/recommendations?journey_id=7')
+      expect(urls).toContain('/api/interview-tips?journey_id=7')
+    })
+    expect(screen.getByText(/Job data: 0 postings, snapshot, as of 2026-10-08/)).toBeInTheDocument()
+  })
+
+  it('falls back to the wizard job id and clears state on restart', async () => {
+    saveWizardState({ jobId: 'j1' })
     renderPage()
 
     fireEvent.click(await screen.findByText('↺ Start over'))
 
     await waitFor(() => expect(screen.getByText('Profile Step')).toBeInTheDocument())
-    expect(loadWizardState().result).toBeNull()
+    expect(loadWizardState().jobId).toBeUndefined()
   })
 })

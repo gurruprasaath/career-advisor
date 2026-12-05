@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import GenerateResumePage from './GenerateResumePage'
 import { saveWizardState } from './wizardStorage'
-import { ADVISOR_RESULT_FIXTURE } from '../../test/fixtures'
 
 function renderPage() {
   render(
@@ -26,14 +25,14 @@ describe('GenerateResumePage', () => {
     await waitFor(() => expect(screen.getByText('Profile Step')).toBeInTheDocument())
   })
 
-  it('resumes at the role step when a profile is saved but no result yet', async () => {
+  it('resumes at the role step when a profile is saved but no job yet', async () => {
     saveWizardState({ profileInput: { resume_text: 'x', education: '', hours_per_week: 10 } })
     renderPage()
     await waitFor(() => expect(screen.getByText('Role Step')).toBeInTheDocument())
   })
 
-  it('resumes at the results step when a result is saved', async () => {
-    saveWizardState({ result: ADVISOR_RESULT_FIXTURE })
+  it('resumes at the results step when a job id is saved', async () => {
+    saveWizardState({ jobId: 'j1' })
     renderPage()
     await waitFor(() => expect(screen.getByText('Results Step')).toBeInTheDocument())
   })

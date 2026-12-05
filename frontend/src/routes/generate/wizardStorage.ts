@@ -1,4 +1,3 @@
-import type { AdvisorResult } from '../../api/types'
 import type { ProfileFormValues } from '../../components/ProfileForm'
 
 const KEY = 'generate-wizard-state'
@@ -6,15 +5,17 @@ const KEY = 'generate-wizard-state'
 export interface WizardState {
   profileInput: ProfileFormValues | null
   role: string
-  result: AdvisorResult | null
+  jobId?: string
 }
 
-const EMPTY_STATE: WizardState = { profileInput: null, role: '', result: null }
+const EMPTY_STATE: WizardState = { profileInput: null, role: '' }
 
 export function loadWizardState(): WizardState {
   try {
     const raw = sessionStorage.getItem(KEY)
-    return raw ? { ...EMPTY_STATE, ...JSON.parse(raw) } : EMPTY_STATE
+    if (!raw) return EMPTY_STATE
+    const { result: _legacy, ...rest } = JSON.parse(raw) // drop pre-job-flow `result`
+    return { ...EMPTY_STATE, ...rest }
   } catch {
     return EMPTY_STATE // sessionStorage unavailable or corrupted — start fresh
   }

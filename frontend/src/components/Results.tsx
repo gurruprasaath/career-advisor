@@ -33,6 +33,9 @@ function DemandChart({ demand }: { demand: MarketDemandProfile }) {
         From {demand.postings_analysed} job postings. Every bar is backed by real
         posting IDs (hover a skill to see them) — nothing here is model guesswork.
       </p>
+      <p className="hint">
+        Job data: {demand.postings_analysed} postings, {demand.source}, as of {demand.as_of ?? 'unknown date'}
+      </p>
       {top.map((s, i) => (
         <div key={s.skill_id} title={`Evidence: ${s.posting_ids.join(', ')}`}>
           <Bar rank={i + 1} label={s.name} value={s.share} right={`${Math.round(s.share * 100)}%`} />
@@ -42,8 +45,8 @@ function DemandChart({ demand }: { demand: MarketDemandProfile }) {
   )
 }
 
-function RecommendedJobsView() {
-  const { data: jobs, error } = useJobRecommendations()
+function RecommendedJobsView({ journeyId }: { journeyId?: number }) {
+  const { data: jobs, error } = useJobRecommendations(journeyId)
   return (
     <div className="panel">
       <h2>Recommended jobs</h2>
@@ -76,8 +79,8 @@ function RecommendedJobsView() {
   )
 }
 
-function InterviewTipsView() {
-  const { data: tips, error } = useInterviewTips()
+function InterviewTipsView({ journeyId }: { journeyId?: number }) {
+  const { data: tips, error } = useInterviewTips(journeyId)
   return (
     <div className="panel">
       <h2>Interview tips</h2>
@@ -230,7 +233,10 @@ function PathTimeline({ path }: { path: LearningPath | null }) {
   )
 }
 
-export default function Results({ result, onRestart }: { result: AdvisorResult; onRestart: () => void }) {
+export default function Results({ result, journeyId, onRestart }: {
+  result: AdvisorResult; journeyId?: number | null; onRestart: () => void
+}) {
+  const jid = journeyId ?? undefined
   return (
     <>
       {result.notes.length > 0 && result.notes.map((n, i) => <div className="note" key={i}>⚠ {n}</div>)}
@@ -241,11 +247,11 @@ export default function Results({ result, onRestart }: { result: AdvisorResult; 
       </div>
       <div className="two-col">
         <DemandChart demand={result.demand} />
-        <RecommendedJobsView />
+        <RecommendedJobsView journeyId={jid} />
       </div>
       <div className="two-col">
         <ResumeReviewView review={result.resume_review} />
-        <InterviewTipsView />
+        <InterviewTipsView journeyId={jid} />
       </div>
       <PathGraph path={result.path} />
       <PathTimeline path={result.path} />

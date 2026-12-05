@@ -42,6 +42,8 @@ export interface MarketDemandProfile {
   target_role: string
   postings_analysed: number
   skills: SkillDemand[]
+  source: string
+  as_of: string | null
 }
 
 export interface SkillGap {
@@ -113,6 +115,22 @@ export interface AdviseRequest {
   target_role: string
   hours_per_week: number
   education: string
+}
+
+export interface JobEvent {
+  t: number
+  stage: string
+  msg: string
+}
+
+export interface AdviseJobView {
+  job_id: string
+  status: 'queued' | 'running' | 'done' | 'failed'
+  cached: boolean
+  events: JobEvent[]
+  result: AdvisorResult | null
+  error: string | null
+  journey_id: number | null
 }
 
 export interface TokenResponse {

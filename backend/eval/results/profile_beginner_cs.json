@@ -1,0 +1,47 @@
+{
+ "profile": {
+  "raw_text": "Final year B.Tech CSE student. Comfortable with Python for coursework problems and small scripts. Completed an introductory SQL course. Built a static portfolio website with HTML and CSS. Uses Git and GitHub for team assignments. Basic knowledge of Java from the first-year programming course.",
+  "skills": [
+   {
+    "skill_id": "python",
+    "name": "Python",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Comfortable with Python for coursework problems and small scripts"
+   },
+   {
+    "skill_id": "sql",
+    "name": "SQL",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Completed an introductory SQL course"
+   },
+   {
+    "skill_id": "html-css",
+    "name": "HTML & CSS",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Built a static portfolio website with HTML and CSS"
+   },
+   {
+    "skill_id": "git",
+    "name": "Git & Version Control",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Uses Git and GitHub for team assignments"
+   },
+   {
+    "skill_id": "java",
+    "name": "Java",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Basic knowledge of Java from the first-year programming course"
+   }
+  ],
+  "education": "B.Tech Computer Science, final year",
+  "interests": [],
+  "hours_per_week": 10,
+  "target_role": "Cybersecurity Analyst"
+ },
+ "notes": []
+}

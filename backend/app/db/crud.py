@@ -116,8 +116,12 @@ def get_github_evidence_by_skill(db: Session, user_id: int) -> dict[str, list]:
     return by_skill
 
 def save_leetcode_snapshot(db: Session, user: models.User, username: str, snapshot: dict) -> None:
-    """Re-sync overwrites: only the latest snapshot matters, and derived
-    numbers (dsa_depth, weak topics) are recomputed from it on read."""
+    """Re-sync replaces the snapshot but keeps a short history of totals (last 30 syncs) so growth can be shown;
+    derived numbers (dsa_depth, weak topics, insights) are recomputed from it on read."""
+    prev = get_leetcode_snapshot(user) if user.leetcode_username == username else None
+    history = (prev or {}).get("history", [])
+    history.append({"t": snapshot.get("synced_at"), "total": snapshot["easy"] + snapshot["medium"] + snapshot["hard"]})
+    snapshot = {**snapshot, "history": history[-30:]}
     user.leetcode_username = username
     user.leetcode_stats_json = json.dumps(snapshot)
     db.commit()

@@ -121,7 +121,7 @@ def test_fetch_profile_parses_real_response_shape():
     assert snap == {
         "easy": 50, "medium": 30, "hard": 0,
         "topics": {"Dynamic Programming": 2, "Hash Table": 12, "Array": 40},
-        "last_accepted_at": "2026-01-01T00:00:00+00:00",
+        "last_accepted_at": "2026-01-01T00:00:00+00:00", "recent_ts": [1767225600],
     }
     assert post.call_args.kwargs["json"]["variables"] == {"u": "alice"}
 
@@ -169,3 +169,23 @@ def test_fetch_profile_invalid_json_raises_unavailable():
     with patch("app.providers.leetcode.httpx.post", return_value=resp):
         with pytest.raises(LeetcodeUnavailable):
             fetch_profile("alice")
+
+
+def test_insights_role_topics_difficulty_recency_and_next_steps():
+    from datetime import datetime, timezone
+    from app.providers.leetcode import insights
+    now = datetime(2026, 10, 1, tzinfo=timezone.utc)
+    snap = _snap(easy=40, medium=5, hard=0, topics={"Array": 20, "Hash Table": 1}, last_accepted_at="2026-09-01T00:00:00+00:00",
+                 recent_ts=[int(now.timestamp()) - 3600, int(now.timestamp()) - 20 * 86400])
+    snap["history"] = [{"t": "a", "total": 30}, {"t": "b", "total": 45}]
+    out = insights(snap, "Full-Stack Developer", now)
+    by = {t["name"]: t["status"] for t in out["topics"]}
+    assert by["Array"] == "strong" and by["Hash Table"] == "weak"
+    assert out["topics"][0]["name"] in {"String", "Tree", "Stack", "Linked List", "Binary Search"}  # untouched topics first
+    assert out["days_since_last_solve"] == 30 and out["solved_last_7_days"] == 1
+    assert out["growth"] == {"since_last_sync": 15, "since_first_sync": 15, "totals": [30, 45]}
+    assert any("Medium" in s for s in out["next_steps"]) and any("30 days" in s for s in out["next_steps"])
+
+
+def test_weak_topics_are_role_aware():
+    assert weak_topics(_snap(topics={"Array": 12}), role="Cybersecurity Analyst", limit=5) == ["String", "Hash Table", "Stack", "Binary Search"]

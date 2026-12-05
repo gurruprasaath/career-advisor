@@ -1,0 +1,82 @@
+{
+ "profile": {
+  "raw_text": "Junior developer with a six-month internship. Built a React and TypeScript dashboard backed by a Node.js and Express REST API with a PostgreSQL database. Writes JavaScript daily, uses Git branches and pull requests, and has deployed small apps with Docker. Familiar with HTML, CSS and basic unit testing with Jest.",
+  "skills": [
+   {
+    "skill_id": "react",
+    "name": "React",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "Built a React and TypeScript dashboard... during an internship"
+   },
+   {
+    "skill_id": "typescript",
+    "name": "TypeScript",
+    "level": "intermediate",
+    "depth_score": 6,
+    "evidence": "Built a React and TypeScript dashboard... during an internship"
+   },
+   {
+    "skill_id": "nodejs",
+    "name": "Node.js",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "Built a React and TypeScript dashboard... Node.js and Express REST API"
+   },
+   {
+    "skill_id": "express",
+    "name": "Express.js",
+    "level": "intermediate",
+    "depth_score": 6,
+    "evidence": "Built a React and TypeScript dashboard... Node.js and Express REST API"
+   },
+   {
+    "skill_id": "sql",
+    "name": "SQL",
+    "level": "intermediate",
+    "depth_score": 6,
+    "evidence": "Built a React and TypeScript dashboard... with a PostgreSQL database"
+   },
+   {
+    "skill_id": "javascript",
+    "name": "JavaScript",
+    "level": "advanced",
+    "depth_score": 9,
+    "evidence": "Writes JavaScript daily"
+   },
+   {
+    "skill_id": "git",
+    "name": "Git & Version Control",
+    "level": "intermediate",
+    "depth_score": 5,
+    "evidence": "uses Git branches and pull requests"
+   },
+   {
+    "skill_id": "docker",
+    "name": "Docker & Containers",
+    "level": "intermediate",
+    "depth_score": 5,
+    "evidence": "has deployed small apps with Docker"
+   },
+   {
+    "skill_id": "html-css",
+    "name": "HTML & CSS",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Familiar with HTML, CSS and basic unit testing with Jest"
+   },
+   {
+    "skill_id": "testing",
+    "name": "Software Testing",
+    "level": "beginner",
+    "depth_score": 3,
+    "evidence": "Familiar with HTML, CSS and basic unit testing with Jest"
+   }
+  ],
+  "education": "B.Tech Information Technology, graduated 2025",
+  "interests": [],
+  "hours_per_week": 12,
+  "target_role": "Cybersecurity Analyst"
+ },
+ "notes": []
+}

@@ -1,0 +1,14 @@
+{
+ "date": "2026-10-09 06:43:54",
+ "os": "Windows-11-10.0.26200-SP0",
+ "python": "3.13.14",
+ "cpu": "Intel(R) Core(TM) i7-14700HX",
+ "ram_gb": 16.9,
+ "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 8151 MiB",
+ "ollama": "ollama version is 0.40.1",
+ "local_model": "qwen2.5:7b-instruct",
+ "groq_model": "openai/gpt-oss-120b",
+ "groq_keys_configured": 4,
+ "max_revision_loops": 1,
+ "verifier_pass_threshold": 3.5
+}

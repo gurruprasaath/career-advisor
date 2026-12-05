@@ -1,0 +1,410 @@
+{
+ "rows": [
+  {
+   "role": "Cybersecurity Analyst",
+   "profile": "beginner_cs",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 26,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Cybersecurity Analyst",
+   "profile": "web_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 25,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Cybersecurity Analyst",
+   "profile": "data_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 25,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "Cybersecurity Analyst",
+   "profile": "ops_advanced",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 19,
+   "new_candidates": 15,
+   "new_gaps": 10
+  },
+  {
+   "role": "Data Engineer",
+   "profile": "beginner_cs",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 22,
+   "old_gaps": 22,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Data Engineer",
+   "profile": "web_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 22,
+   "old_gaps": 20,
+   "new_candidates": 15,
+   "new_gaps": 13
+  },
+  {
+   "role": "Data Engineer",
+   "profile": "data_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 22,
+   "old_gaps": 21,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "Data Engineer",
+   "profile": "ops_advanced",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 22,
+   "old_gaps": 18,
+   "new_candidates": 15,
+   "new_gaps": 12
+  },
+  {
+   "role": "Full-Stack Developer",
+   "profile": "beginner_cs",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 24,
+   "old_gaps": 24,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Full-Stack Developer",
+   "profile": "web_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 24,
+   "old_gaps": 16,
+   "new_candidates": 15,
+   "new_gaps": 7
+  },
+  {
+   "role": "Full-Stack Developer",
+   "profile": "data_intermediate",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 24,
+   "old_gaps": 23,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Full-Stack Developer",
+   "profile": "ops_advanced",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_candidates": 24,
+   "old_gaps": 19,
+   "new_candidates": 15,
+   "new_gaps": 12
+  },
+  {
+   "role": "Data Scientist",
+   "profile": "beginner_cs",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 31,
+   "old_gaps": 31,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "Data Scientist",
+   "profile": "web_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 31,
+   "old_gaps": 28,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "Data Scientist",
+   "profile": "data_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 31,
+   "old_gaps": 30,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "Data Scientist",
+   "profile": "ops_advanced",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 31,
+   "old_gaps": 27,
+   "new_candidates": 15,
+   "new_gaps": 13
+  },
+  {
+   "role": "ML Engineer",
+   "profile": "beginner_cs",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 26,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "ML Engineer",
+   "profile": "web_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 23,
+   "new_candidates": 15,
+   "new_gaps": 12
+  },
+  {
+   "role": "ML Engineer",
+   "profile": "data_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 25,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "ML Engineer",
+   "profile": "ops_advanced",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 26,
+   "old_gaps": 20,
+   "new_candidates": 15,
+   "new_gaps": 11
+  },
+  {
+   "role": "DevOps Engineer",
+   "profile": "beginner_cs",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 23,
+   "old_gaps": 23,
+   "new_candidates": 15,
+   "new_gaps": 15
+  },
+  {
+   "role": "DevOps Engineer",
+   "profile": "web_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 23,
+   "old_gaps": 20,
+   "new_candidates": 15,
+   "new_gaps": 13
+  },
+  {
+   "role": "DevOps Engineer",
+   "profile": "data_intermediate",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 23,
+   "old_gaps": 22,
+   "new_candidates": 15,
+   "new_gaps": 14
+  },
+  {
+   "role": "DevOps Engineer",
+   "profile": "ops_advanced",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_candidates": 23,
+   "old_gaps": 13,
+   "new_candidates": 15,
+   "new_gaps": 5
+  }
+ ],
+ "summary": [
+  {
+   "role": "Cybersecurity Analyst",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_gaps_median": 25.0,
+   "old_gaps_min_max": [
+    19,
+    26
+   ],
+   "new_gaps_median": 14.5,
+   "new_gaps_min_max": [
+    10,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  },
+  {
+   "role": "Data Engineer",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_gaps_median": 20.5,
+   "old_gaps_min_max": [
+    18,
+    22
+   ],
+   "new_gaps_median": 13.5,
+   "new_gaps_min_max": [
+    12,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  },
+  {
+   "role": "Full-Stack Developer",
+   "split": "tuning",
+   "n_postings": 50,
+   "old_gaps_median": 21.0,
+   "old_gaps_min_max": [
+    16,
+    24
+   ],
+   "new_gaps_median": 13.5,
+   "new_gaps_min_max": [
+    7,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  },
+  {
+   "role": "Data Scientist",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_gaps_median": 29.0,
+   "old_gaps_min_max": [
+    27,
+    31
+   ],
+   "new_gaps_median": 14.0,
+   "new_gaps_min_max": [
+    13,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  },
+  {
+   "role": "ML Engineer",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_gaps_median": 24.0,
+   "old_gaps_min_max": [
+    20,
+    26
+   ],
+   "new_gaps_median": 13.0,
+   "new_gaps_min_max": [
+    11,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  },
+  {
+   "role": "DevOps Engineer",
+   "split": "held-out",
+   "n_postings": 50,
+   "old_gaps_median": 21.0,
+   "old_gaps_min_max": [
+    13,
+    23
+   ],
+   "new_gaps_median": 13.5,
+   "new_gaps_min_max": [
+    5,
+    15
+   ],
+   "profiles_with_no_gap_old": 0,
+   "profiles_with_no_gap_new": 0
+  }
+ ],
+ "sensitivity": [
+  {
+   "min_freq": 1,
+   "top_n": 10,
+   "median_gaps_held_out": 9.0
+  },
+  {
+   "min_freq": 1,
+   "top_n": 15,
+   "median_gaps_held_out": 14.0
+  },
+  {
+   "min_freq": 1,
+   "top_n": 20,
+   "median_gaps_held_out": 19.0
+  },
+  {
+   "min_freq": 2,
+   "top_n": 10,
+   "median_gaps_held_out": 9.0
+  },
+  {
+   "min_freq": 2,
+   "top_n": 15,
+   "median_gaps_held_out": 14.0
+  },
+  {
+   "min_freq": 2,
+   "top_n": 20,
+   "median_gaps_held_out": 19.0
+  },
+  {
+   "min_freq": 3,
+   "top_n": 10,
+   "median_gaps_held_out": 9.0
+  },
+  {
+   "min_freq": 3,
+   "top_n": 15,
+   "median_gaps_held_out": 14.0
+  },
+  {
+   "min_freq": 3,
+   "top_n": 20,
+   "median_gaps_held_out": 19.0
+  },
+  {
+   "min_freq": 5,
+   "top_n": 10,
+   "median_gaps_held_out": 9.0
+  },
+  {
+   "min_freq": 5,
+   "top_n": 15,
+   "median_gaps_held_out": 14.0
+  },
+  {
+   "min_freq": 5,
+   "top_n": 20,
+   "median_gaps_held_out": 19.0
+  }
+ ]
+}

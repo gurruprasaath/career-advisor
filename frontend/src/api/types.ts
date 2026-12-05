@@ -209,4 +209,16 @@ export interface LeetcodeSummary {
   weak_topics: string[]
   last_accepted_at: string | null
   synced_at: string | null
+  insights?: LeetcodeInsights | null
+}
+
+export interface LeetcodeInsights {
+  role: string | null
+  readiness: 'Beginner' | 'Developing' | 'Interview-ready' | null
+  difficulty_mix: { easy: number; medium: number; hard: number }
+  topics: { name: string; solved: number; target: number; status: 'weak' | 'building' | 'strong' }[]
+  days_since_last_solve: number | null
+  solved_last_7_days: number
+  growth: { since_last_sync: number; since_first_sync: number; totals: number[] } | null
+  next_steps: string[]
 }

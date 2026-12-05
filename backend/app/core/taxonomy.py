@@ -13,7 +13,7 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..schemas import Subtopic
-from .vectorstore import skills_collection
+from .vectorstore import skills_collection, with_fresh
 
 # Chroma returns squared-L2 distance for unit-normalized ONNX MiniLM vectors.
 # Calibrated on this taxonomy: true paraphrases ("neural nets"→Deep Learning)
@@ -56,7 +56,7 @@ def match_mention(mention: str) -> tuple[str, float] | None:
     exact = _alias_index().get(text)
     if exact:
         return exact, 1.0
-    res = skills_collection().query(query_texts=[mention], n_results=1)
+    res = with_fresh(skills_collection, lambda c: c.query(query_texts=[mention], n_results=1))
     if not res["ids"] or not res["ids"][0]:
         return None
     distance = res["distances"][0][0]

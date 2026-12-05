@@ -314,7 +314,7 @@ def get_job_recommendations(db: Session = Depends(get_db),
     return recommend_jobs(db, current_user.id, journey)
 
 
-def _interview_focus_topics(gap_report_json: str | None, snapshot: dict | None) -> list[str]:
+def _interview_focus_topics(gap_report_json: str | None, snapshot: dict | None, role: str | None = None) -> list[str]:
     """Top-5 gap skills, then LeetCode weak topics labeled as DSA (if synced), de-duplicated.
 
     LeetCode weak topics are appended with " (DSA)" suffix to disambiguate ambiguous tag names
@@ -327,7 +327,7 @@ def _interview_focus_topics(gap_report_json: str | None, snapshot: dict | None) 
         except (ValueError, KeyError, AttributeError):
             pass
     if snapshot:
-        topics += [f"{t} (DSA)" for t in leetcode.weak_topics(snapshot) if f"{t} (DSA)" not in topics]
+        topics += [f"{t} (DSA)" for t in leetcode.weak_topics(snapshot, role=role) if f"{t} (DSA)" not in topics]
     return topics
 
 
@@ -339,7 +339,7 @@ def get_interview_tips(db: Session = Depends(get_db),
     if not journey:
         raise HTTPException(404, "Generate a learning path first to get interview tips.")
     focus_topics = _interview_focus_topics(journey.gap_report_json,
-                                           crud.get_leetcode_snapshot(current_user))
+                                           crud.get_leetcode_snapshot(current_user), journey.target_role)
     tips, _notes = generate_interview_tips(journey.target_role, focus_topics)
     return tips
 
@@ -485,12 +485,22 @@ class LeetcodeSyncRequest(BaseModel):
     username: str
 
 
+def _leetcode_summary(db: Session, user: models.User, snapshot: dict) -> dict:
+    journey = crud.get_most_recent_journey(db, user.id)
+    role = journey.target_role if journey else None
+    return {**leetcode.summarize(user.leetcode_username, snapshot), "insights": leetcode.insights(snapshot, role)}
+
+
 @app.post("/api/leetcode/sync", response_model=LeetcodeSummary)
 def sync_leetcode(req: LeetcodeSyncRequest, db: Session = Depends(get_db),
                   current_user: models.User = Depends(get_current_user)):
     username = req.username.strip()
     if not _LEETCODE_USERNAME_RE.match(username):
         raise HTTPException(400, "Invalid LeetCode username")
+    prev = crud.get_leetcode_snapshot(current_user)
+    if prev and prev.get("synced_at") and current_user.leetcode_username == username and \
+            datetime.now(timezone.utc) - datetime.fromisoformat(prev["synced_at"]) < timedelta(minutes=10):
+        return _leetcode_summary(db, current_user, prev)  # synced moments ago: don't hit LeetCode again
     try:
         snapshot = leetcode.fetch_profile(username)
     except leetcode.LeetcodeUserNotFound as e:
@@ -501,15 +511,15 @@ def sync_leetcode(req: LeetcodeSyncRequest, db: Session = Depends(get_db),
 
     snapshot["synced_at"] = datetime.now(timezone.utc).isoformat()
     crud.save_leetcode_snapshot(db, current_user, username, snapshot)
-    return leetcode.summarize(username, snapshot)
+    return _leetcode_summary(db, current_user, crud.get_leetcode_snapshot(current_user))
 
 
 @app.get("/api/leetcode", response_model=LeetcodeSummary | None)
-def get_leetcode(current_user: models.User = Depends(get_current_user)):
+def get_leetcode(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     snapshot = crud.get_leetcode_snapshot(current_user)
     if snapshot is None:
         return None
-    return leetcode.summarize(current_user.leetcode_username, snapshot)
+    return _leetcode_summary(db, current_user, snapshot)
 
 
 @app.post("/api/tracker/journey/{journey_id}/recalculate")

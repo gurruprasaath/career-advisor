@@ -169,6 +169,7 @@ class LeetcodeSummary(BaseModel):
     weak_topics: list[str] = []
     last_accepted_at: Optional[str] = None
     synced_at: Optional[str] = None
+    insights: Optional[dict] = None
 
 
 class UserCreate(BaseModel):

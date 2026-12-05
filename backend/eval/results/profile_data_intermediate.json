@@ -1,0 +1,68 @@
+{
+ "profile": {
+  "raw_text": "Data analyst with coursework and two projects in Python. Uses pandas and NumPy for data cleaning, matplotlib for visualization and scikit-learn for regression and classification models. Writes SQL queries on PostgreSQL, knows statistics and hypothesis testing, and has used Jupyter notebooks and Git. No production deployment experience.",
+  "skills": [
+   {
+    "skill_id": "python",
+    "name": "Python",
+    "level": "intermediate",
+    "depth_score": 6,
+    "evidence": "Data analyst with coursework and two projects in Python"
+   },
+   {
+    "skill_id": "pandas",
+    "name": "Pandas",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Uses pandas and NumPy for data cleaning"
+   },
+   {
+    "skill_id": "numpy",
+    "name": "NumPy",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Uses pandas and NumPy for data cleaning"
+   },
+   {
+    "skill_id": "data-viz",
+    "name": "Data Visualization",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Uses pandas and NumPy for data cleaning and matplotlib for visualization"
+   },
+   {
+    "skill_id": "scikit-learn",
+    "name": "scikit-learn",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Uses pandas and NumPy for data cleaning and matplotlib for visualization and scikit-learn for regression and classification models"
+   },
+   {
+    "skill_id": "sql",
+    "name": "SQL",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "Writes SQL queries on PostgreSQL"
+   },
+   {
+    "skill_id": "statistics",
+    "name": "Statistics & Probability",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "knows statistics and hypothesis testing"
+   },
+   {
+    "skill_id": "git",
+    "name": "Git & Version Control",
+    "level": "beginner",
+    "depth_score": 4,
+    "evidence": "has used Jupyter notebooks and Git"
+   }
+  ],
+  "education": "M.Sc. Statistics, graduated 2025",
+  "interests": [],
+  "hours_per_week": 10,
+  "target_role": "Cybersecurity Analyst"
+ },
+ "notes": []
+}

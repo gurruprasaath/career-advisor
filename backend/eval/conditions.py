@@ -1,0 +1,262 @@
+"""Experimental conditions: the full system, three ablations and two baselines.
+
+All system conditions call the real agents (planner, curator, verifier); the ablations only switch one
+component off, by replacing a single function for the duration of the run.
+"""
+import json
+import time
+from contextlib import contextmanager
+
+import app.agents.planner_agent as planner
+import app.agents.profile_agent as profile_agent
+import app.agents.resource_curator_agent as curator
+import app.agents.review_agent as review_agent
+import app.agents.verifier_agent as verifier
+import app.core.llm as llm_mod
+from app.agents.market_agent import analyse_market
+from app.agents.planner_agent import build_path
+from app.agents.verifier_agent import verify_path
+from app.config import get_settings
+from app.core.gap_engine import compute_gaps
+from app.core.llm import extract_json, get_llm, invoke_llm
+from app.schemas import PathResource, StudentProfile
+
+from .common import RESULTS
+from .metrics import map_skill, plan_from_path, score_plan
+
+PROFILE_STORE = RESULTS
+
+# --------------------------------------------------------------------------------------
+# LLM-call instrumentation (counts calls, wall time per agent and which backend served them)
+# --------------------------------------------------------------------------------------
+CALLS: list = []
+_state = {"backend": None}
+_orig_invoke = llm_mod.invoke_llm
+_orig_groq = llm_mod._invoke_groq
+
+
+def _groq_wrapper(prompt):
+    result = _orig_groq(prompt)
+    _state["backend"] = "groq"
+    return result
+
+
+def _make_wrapper(name):
+    def wrapper(llm, prompt, *a, **k):
+        _state["backend"] = "ollama"
+        t0 = time.perf_counter()
+        try:
+            return _orig_invoke(llm, prompt, *a, **k)
+        finally:
+            CALLS.append({"agent": name, "seconds": round(time.perf_counter() - t0, 3), "backend": _state["backend"]})
+    return wrapper
+
+
+def instrument() -> None:
+    llm_mod._invoke_groq = _groq_wrapper
+    for mod, name in ((planner, "planner"), (verifier, "verifier"), (curator, "curator"),
+                      (profile_agent, "profile"), (review_agent, "review")):
+        mod.invoke_llm = _make_wrapper(name)
+    globals()["invoke_llm"] = _make_wrapper("single_prompt")
+
+
+def drain_calls() -> list:
+    out = list(CALLS)
+    CALLS.clear()
+    return out
+
+
+def summarise_calls(calls: list) -> dict:
+    per_agent: dict = {}
+    for c in calls:
+        per_agent[c["agent"]] = round(per_agent.get(c["agent"], 0.0) + c["seconds"], 2)
+    return {
+        "llm_calls": len(calls),
+        "llm_seconds": round(sum(c["seconds"] for c in calls), 2),
+        "seconds_by_agent": per_agent,
+        "calls_by_backend": {b: sum(1 for c in calls if c["backend"] == b) for b in ("groq", "ollama")},
+    }
+
+
+# --------------------------------------------------------------------------------------
+# Shared, learner-independent-of-condition steps
+# --------------------------------------------------------------------------------------
+_profile_cache: dict = {}
+
+
+def get_profile(key: str, spec: dict, role: str):
+    """Profile extraction does not depend on the role, so it is run once per learner profile."""
+    if key not in _profile_cache:
+        stored = PROFILE_STORE / f"profile_{key}.json"
+        if stored.exists():  # reuse the extraction that every condition (and every script) is evaluated on
+            d = json.loads(stored.read_text(encoding="utf-8"))
+            _profile_cache[key] = (StudentProfile(**d["profile"]), d["notes"])
+        else:
+            profile, notes = profile_agent.build_profile(spec["resume"], role, spec["hours_per_week"], spec["education"])
+            stored.write_text(json.dumps({"profile": profile.model_dump(), "notes": notes}, indent=1), encoding="utf-8")
+            _profile_cache[key] = (profile, notes)
+    profile, notes = _profile_cache[key]
+    return profile.model_copy(update={"target_role": role}), notes
+
+
+def market_and_gaps(profile: StudentProfile, role: str):
+    demand, required_levels, _ = analyse_market(role)
+    return demand, compute_gaps(profile, demand, required_levels)
+
+
+# --------------------------------------------------------------------------------------
+# Plan -> verify -> revise loop (identical to the LangGraph routing in app/core/graph.py)
+# --------------------------------------------------------------------------------------
+def plan_verify_loop(profile, gap_report, verify=True):
+    revisions = 0
+    revision_request = ""
+    attempts = []
+    path = critique = None
+    while True:
+        path, _ = build_path(profile, gap_report, revision_request=revision_request)
+        if not verify:
+            break
+        critique, _ = verify_path(path, gap_report, profile)
+        attempts.append({"mean": round(critique.mean_score, 2), "passed": critique.passed})
+        if critique.passed:
+            break
+        revision_request = critique.revision_request
+        revisions += 1
+        if revisions > get_settings().max_revision_loops:
+            break
+    return path, critique, revisions, attempts
+
+
+# ablation helpers -------------------------------------------------------------------------
+@contextmanager
+def no_rule_caps():
+    """Verifier without its hard rule checks: the LLM judge alone decides (no caps, no hard issues)."""
+    orig = verifier._hard_checks
+    verifier._hard_checks = lambda path, gap_report, profile: (
+        {"feasibility": 5.0, "groundedness": 5.0, "coverage": 5.0, "realism": 5.0}, [])
+    try:
+        yield
+    finally:
+        verifier._hard_checks = orig
+
+
+FREE_RESOURCE_PROMPT = """You are a learning-resource curator. Suggest exactly {k} online learning resources for a student studying "{skill}" ({level} level).
+Return ONLY JSON: {{"resources": [{{"title": "...", "provider": "...", "url": "https://..."}}]}}"""
+
+
+@contextmanager
+def no_retrieval():
+    """Planner without catalogue retrieval: the LLM proposes resources freely (nothing is looked up)."""
+    orig = planner.curate_resources
+
+    def free_resources(skill_id, skill_name, depth_score, objective, k=2):
+        level = "beginner" if depth_score < 4 else "intermediate" if depth_score < 8 else "advanced"
+        try:
+            resp = planner.invoke_llm(get_llm(get_settings().planner_model),
+                                      FREE_RESOURCE_PROMPT.format(k=k, skill=skill_name, level=level))
+            data = extract_json(resp.content)
+            items = data.get("resources", []) if isinstance(data, dict) else data
+            return [PathResource(course_id=f"gen-{skill_id}-{i}", title=str(r.get("title", "")),
+                                 provider=str(r.get("provider", "LLM")), url=str(r.get("url", "")), free=True)
+                    for i, r in enumerate(items[:k])]
+        except Exception:
+            return []
+
+    planner.curate_resources = free_resources
+    try:
+        yield
+    finally:
+        planner.curate_resources = orig
+
+
+# --------------------------------------------------------------------------------------
+# Conditions
+# --------------------------------------------------------------------------------------
+def run_system(condition: str, profile, gap_report):
+    if condition == "full":
+        path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
+    elif condition == "no_verifier":
+        path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=False)
+    elif condition == "no_rule_caps":
+        with no_rule_caps():
+            path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
+    elif condition == "no_retrieval":
+        with no_retrieval():
+            path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
+    else:
+        raise ValueError(condition)
+    out = {"plan": plan_from_path(path), "revisions": revisions, "attempts": attempts}
+    if critique is not None:
+        out["critique"] = {"feasibility": critique.feasibility, "groundedness": critique.groundedness,
+                           "coverage": critique.coverage, "realism": critique.realism,
+                           "mean": round(critique.mean_score, 3), "passed": critique.passed,
+                           "n_issues": len(critique.issues)}
+    return out
+
+
+SINGLE_PROMPT = """You are a career advisor. A student with the resume below wants to become a {role}. They can study {hours} hours per week.
+
+Resume:
+{resume}
+
+Write a learning path of at most 8 steps. For each step give the skill to learn, a one-sentence objective, the estimated number of weeks, and two learning resources (a title and a URL).
+Return ONLY JSON:
+{{"steps": [{{"skill": "...", "objective": "...", "estimated_weeks": <number>, "resources": [{{"title": "...", "url": "https://..."}}]}}]}}"""
+
+
+def run_single_prompt(role, spec):
+    resp = invoke_llm(get_llm(get_settings().planner_model),
+                      SINGLE_PROMPT.format(role=role, hours=spec["hours_per_week"], resume=spec["resume"]))
+    data = extract_json(resp.content)
+    raw_steps = data.get("steps", []) if isinstance(data, dict) else data
+    steps = []
+    for k, st in enumerate(raw_steps[:8], start=1):
+        try:
+            weeks = float(st.get("estimated_weeks"))
+        except (TypeError, ValueError):
+            weeks = None
+        steps.append({
+            "order": k, "skill_id": map_skill(str(st.get("skill", ""))), "name": str(st.get("skill", "")),
+            "weeks": weeks,
+            "resources": [{"id": "", "title": str(r.get("title", "")), "url": str(r.get("url", ""))}
+                          for r in (st.get("resources") or [])[:2] if isinstance(r, dict)],
+        })
+    return {"plan": {"steps": steps, "total_weeks": None}}
+
+
+def run_popularity(role, demand):
+    """Learner-independent baseline: the role's most-demanded skills, in demand order, each with the first two
+    catalogue courses. No gap analysis, no ordering by prerequisites, no duration model."""
+    from .metrics import catalog  # noqa: F401  (ensures the catalogue is loaded)
+    from app.core.vectorstore import courses_collection
+    steps = []
+    for k, sd in enumerate(demand.skills[:8], start=1):
+        hits = courses_collection().get(where={"skill_id": sd.skill_id})
+        res = [{"id": i, "title": m["title"], "url": m["url"]}
+               for i, m in zip(hits["ids"][:2], hits["metadatas"][:2])] if hits and hits["ids"] else []
+        steps.append({"order": k, "skill_id": sd.skill_id, "name": sd.name, "weeks": None, "resources": res})
+    return {"plan": {"steps": steps, "total_weeks": None}}
+
+
+def evaluate(condition: str, role: str, key: str, spec: dict):
+    """Run one condition for one (role, learner profile) pair and return a result record."""
+    profile, profile_notes = get_profile(key, spec, role)
+    demand, gap_report = market_and_gaps(profile, role)
+    drain_calls()
+    t0 = time.perf_counter()
+    if condition in ("full", "no_verifier", "no_rule_caps", "no_retrieval"):
+        out = run_system(condition, profile, gap_report)
+    elif condition == "single_prompt":
+        out = run_single_prompt(role, spec)
+    elif condition == "popularity":
+        out = run_popularity(role, demand)
+    else:
+        raise ValueError(condition)
+    seconds = round(time.perf_counter() - t0, 2)
+    out["seconds"] = seconds
+    out.update(summarise_calls(drain_calls()))
+    out["metrics"] = score_plan(out["plan"], gap_report, profile)
+    out["gap_summary"] = {"n_gaps": len(gap_report.gaps), "n_postings": demand.postings_analysed,
+                          "top5": [g.skill_id for g in gap_report.gaps[:5]],
+                          "profile_skills": len(profile.skills), "profile_notes": profile_notes}
+    return out

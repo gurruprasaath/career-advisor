@@ -35,6 +35,16 @@ def get_client() -> chromadb.ClientAPI:
     return chromadb.PersistentClient(path=str(CHROMA_DIR))
 
 
+def with_fresh(getter, op):
+    """Run op(collection). If the collection was recreated underneath us (another
+    process or a rebuild left this cached handle stale), reload it once and retry."""
+    try:
+        return op(getter())
+    except Exception:
+        getter.cache_clear()
+        return op(getter())
+
+
 def _load(name: str) -> dict:
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 

@@ -339,7 +339,12 @@ def test_leetcode_snapshot_round_trips():
 
     db.refresh(user)
     assert user.leetcode_username == "alice"
-    assert crud.get_leetcode_snapshot(user) == snapshot
+    saved = crud.get_leetcode_snapshot(user)
+    assert {k: v for k, v in saved.items() if k != "history"} == snapshot
+    assert [h["total"] for h in saved["history"]] == [6]
+
+    crud.save_leetcode_snapshot(db, user, "alice", {**snapshot, "easy": 9})  # re-sync appends to the history
+    assert [h["total"] for h in crud.get_leetcode_snapshot(user)["history"]] == [6, 10]
 
 
 def test_leetcode_snapshot_corrupt_json_reads_as_none():

@@ -1,0 +1,312 @@
+{
+ "n_error_records": 0,
+ "errors": [],
+ "full_all_pairs": {
+  "n": 24,
+  "steps_mean": 7.83,
+  "prereq_violations_per_plan": 0.0,
+  "plans_with_prereq_violation_%": 0.0,
+  "coverage_top5_mean": 1.0,
+  "steps_outside_gap_list_%": 0.0,
+  "unmapped_steps_%": 0.0,
+  "resources_per_plan": 11.1,
+  "resources_from_catalog_%": 100.0,
+  "resources_youtube_%": 1.1,
+  "urls_ok_%": 95.5,
+  "urls_dead_%": 1.5,
+  "urls_blocked_%": 3.0,
+  "urls_unchecked_%": 0.0,
+  "plans_with_dead_url_%": 16.7,
+  "steps_without_resources_%": 0.0,
+  "total_weeks_median": 22.5,
+  "plans_with_week_violation_%": 0.0,
+  "fgcr_mean": 4.16,
+  "pass_rate_%": 100.0,
+  "revisions_mean": 0,
+  "seconds_mean": 22.5,
+  "llm_calls_mean": 2
+ },
+ "ablation_subset": {
+  "full": {
+   "n": 8,
+   "steps_mean": 7.5,
+   "prereq_violations_per_plan": 0.0,
+   "plans_with_prereq_violation_%": 0.0,
+   "coverage_top5_mean": 1.0,
+   "steps_outside_gap_list_%": 0.0,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 10.6,
+   "resources_from_catalog_%": 100.0,
+   "resources_youtube_%": 1.2,
+   "urls_ok_%": 96.5,
+   "urls_dead_%": 1.2,
+   "urls_blocked_%": 2.4,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 12.5,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 23.5,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": 4.09,
+   "pass_rate_%": 100.0,
+   "revisions_mean": 0,
+   "seconds_mean": 26.4,
+   "llm_calls_mean": 2
+  },
+  "no_verifier": {
+   "n": 8,
+   "steps_mean": 7.5,
+   "prereq_violations_per_plan": 0.0,
+   "plans_with_prereq_violation_%": 0.0,
+   "coverage_top5_mean": 1.0,
+   "steps_outside_gap_list_%": 0.0,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 10.6,
+   "resources_from_catalog_%": 100.0,
+   "resources_youtube_%": 1.2,
+   "urls_ok_%": 96.5,
+   "urls_dead_%": 1.2,
+   "urls_blocked_%": 2.4,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 12.5,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 27.4,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": null,
+   "pass_rate_%": null,
+   "revisions_mean": null,
+   "seconds_mean": 39.1,
+   "llm_calls_mean": 1
+  },
+  "no_rule_caps": {
+   "n": 8,
+   "steps_mean": 7.5,
+   "prereq_violations_per_plan": 0.0,
+   "plans_with_prereq_violation_%": 0.0,
+   "coverage_top5_mean": 1.0,
+   "steps_outside_gap_list_%": 0.0,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 10.6,
+   "resources_from_catalog_%": 100.0,
+   "resources_youtube_%": 1.2,
+   "urls_ok_%": 96.5,
+   "urls_dead_%": 1.2,
+   "urls_blocked_%": 2.4,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 12.5,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 23.0,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": 4.12,
+   "pass_rate_%": 100.0,
+   "revisions_mean": 0,
+   "seconds_mean": 17.1,
+   "llm_calls_mean": 2
+  },
+  "no_retrieval": {
+   "n": 8,
+   "steps_mean": 7.5,
+   "prereq_violations_per_plan": 0.0,
+   "plans_with_prereq_violation_%": 0.0,
+   "coverage_top5_mean": 1.0,
+   "steps_outside_gap_list_%": 0.0,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 15.0,
+   "resources_from_catalog_%": 5.0,
+   "resources_youtube_%": 0.8,
+   "urls_ok_%": 42.5,
+   "urls_dead_%": 46.7,
+   "urls_blocked_%": 10.8,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 100.0,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 24.1,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": 3.25,
+   "pass_rate_%": 0.0,
+   "revisions_mean": 2,
+   "seconds_mean": 60.6,
+   "llm_calls_mean": 19
+  }
+ },
+ "ablation_pairs_used": 8,
+ "baselines_all_pairs": {
+  "full": {
+   "n": 24,
+   "steps_mean": 7.83,
+   "prereq_violations_per_plan": 0.0,
+   "plans_with_prereq_violation_%": 0.0,
+   "coverage_top5_mean": 1.0,
+   "steps_outside_gap_list_%": 0.0,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 11.1,
+   "resources_from_catalog_%": 100.0,
+   "resources_youtube_%": 1.1,
+   "urls_ok_%": 95.5,
+   "urls_dead_%": 1.5,
+   "urls_blocked_%": 3.0,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 16.7,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 22.5,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": 4.16,
+   "pass_rate_%": 100.0,
+   "revisions_mean": 0,
+   "seconds_mean": 22.5,
+   "llm_calls_mean": 2
+  },
+  "single_prompt": {
+   "n": 24,
+   "steps_mean": 7.83,
+   "prereq_violations_per_plan": 0.25,
+   "plans_with_prereq_violation_%": 20.8,
+   "coverage_top5_mean": 0.417,
+   "steps_outside_gap_list_%": 33.1,
+   "unmapped_steps_%": 32.4,
+   "resources_per_plan": 15.7,
+   "resources_from_catalog_%": 7.2,
+   "resources_youtube_%": 2.7,
+   "urls_ok_%": 53.2,
+   "urls_dead_%": 22.9,
+   "urls_blocked_%": 23.9,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 95.8,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": 17.5,
+   "plans_with_week_violation_%": 0.0,
+   "fgcr_mean": null,
+   "pass_rate_%": null,
+   "revisions_mean": null,
+   "seconds_mean": 18.0,
+   "llm_calls_mean": 1
+  },
+  "popularity": {
+   "n": 24,
+   "steps_mean": 8.0,
+   "prereq_violations_per_plan": 1.17,
+   "plans_with_prereq_violation_%": 83.3,
+   "coverage_top5_mean": 0.942,
+   "steps_outside_gap_list_%": 16.7,
+   "unmapped_steps_%": 0.0,
+   "resources_per_plan": 12.5,
+   "resources_from_catalog_%": 100.0,
+   "resources_youtube_%": 1.3,
+   "urls_ok_%": 98.7,
+   "urls_dead_%": 1.3,
+   "urls_blocked_%": 0.0,
+   "urls_unchecked_%": 0.0,
+   "plans_with_dead_url_%": 16.7,
+   "steps_without_resources_%": 0.0,
+   "total_weeks_median": null,
+   "plans_with_week_violation_%": null,
+   "fgcr_mean": null,
+   "pass_rate_%": null,
+   "revisions_mean": null,
+   "seconds_mean": 0.0,
+   "llm_calls_mean": 0
+  }
+ },
+ "baseline_pairs_used": 24,
+ "paired_differences_vs_full_[low,high,mean]": {
+  "single_prompt - full | coverage_top5": [
+   -0.692,
+   -0.467,
+   -0.583
+  ],
+  "single_prompt - full | dead_url_rate": [
+   0.205,
+   0.378,
+   0.286
+  ],
+  "single_prompt - full | prereq_violations": [
+   0.083,
+   0.458,
+   0.25
+  ],
+  "single_prompt - full | steps_outside_gap_list": [
+   0.214,
+   0.425,
+   0.315
+  ],
+  "popularity - full | coverage_top5": [
+   -0.142,
+   0.0,
+   -0.058
+  ],
+  "popularity - full | dead_url_rate": [
+   -0.004,
+   -0.0,
+   -0.002
+  ],
+  "popularity - full | prereq_violations": [
+   0.875,
+   1.417,
+   1.167
+  ],
+  "popularity - full | steps_outside_gap_list": [
+   0.089,
+   0.26,
+   0.167
+  ],
+  "no_verifier - full | coverage_top5": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_verifier - full | dead_url_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_verifier - full | prereq_violations": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_verifier - full | steps_outside_gap_list": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_rule_caps - full | coverage_top5": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_rule_caps - full | dead_url_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_rule_caps - full | prereq_violations": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_rule_caps - full | steps_outside_gap_list": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_retrieval - full | coverage_top5": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_retrieval - full | dead_url_rate": [
+   0.391,
+   0.608,
+   0.504
+  ],
+  "no_retrieval - full | prereq_violations": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "no_retrieval - full | steps_outside_gap_list": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ }
+}

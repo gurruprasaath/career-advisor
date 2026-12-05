@@ -15,6 +15,7 @@ from collections import defaultdict
 from ..core.taxonomy import load_taxonomy
 from ..providers import get_job_provider
 from ..providers.base import Posting
+from ..providers.sample import SampleJobProvider
 from ..schemas import MASTERY_SCORE, MarketDemandProfile, SkillDemand
 
 log = logging.getLogger(__name__)
@@ -51,6 +52,12 @@ def analyse_market(target_role: str, limit: int = 50
     notes: list[str] = []
     provider = get_job_provider()
     postings = provider.fetch(target_role, limit=limit)
+    if not postings and not isinstance(provider, SampleJobProvider):
+        # live source unreachable or blocked (offline, rate-limited): keep the run alive on bundled data
+        postings = SampleJobProvider().fetch(target_role, limit=limit)
+        if postings:
+            notes.append("Live job sites returned no postings (network or blocking); "
+                         "the bundled sample postings were used instead.")
     if not postings:
         raise ValueError(
             f"No postings found for role '{target_role}'. "

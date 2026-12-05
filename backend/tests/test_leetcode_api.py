@@ -65,12 +65,12 @@ def test_sync_success_persists_and_get_returns_same_summary():
     assert synced["synced_at"] is not None
     assert json.loads(user.leetcode_stats_json)["easy"] == 50
 
-    assert get_leetcode(user) == synced
+    assert get_leetcode(db, user) == synced
 
 
 def test_get_leetcode_never_synced_is_none():
-    _db, user = _db_and_user()
-    assert get_leetcode(user) is None
+    db, user = _db_and_user()
+    assert get_leetcode(db, user) is None
 
 
 def test_interview_focus_topics_appends_dsa_labeled_weak_topics_after_gaps():
@@ -93,3 +93,12 @@ def test_interview_focus_topics_without_leetcode_is_gap_names_only():
 
 def test_interview_focus_topics_tolerates_bad_gap_json():
     assert _interview_focus_topics("{not json", None) == []
+
+
+def test_second_sync_within_ten_minutes_reuses_snapshot_without_calling_leetcode():
+    db, user = _db_and_user()
+    with patch("app.providers.leetcode.fetch_profile", return_value=dict(SNAPSHOT)) as fetch:
+        sync_leetcode(LeetcodeSyncRequest(username="alice"), db, user)
+        again = sync_leetcode(LeetcodeSyncRequest(username="alice"), db, user)
+    assert fetch.call_count == 1
+    assert again["insights"]["growth"] is None  # one snapshot only, so no growth yet

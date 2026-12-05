@@ -1,0 +1,16 @@
+{
+ "clean_plans": 24,
+ "clean_plans_flagged": 0,
+ "injected": {
+  "prereq": 23,
+  "fake_res": 24,
+  "drop_top": 24,
+  "weeks": 24
+ },
+ "caught": {
+  "prereq": 23,
+  "fake_res": 24,
+  "drop_top": 24,
+  "weeks": 24
+ }
+}

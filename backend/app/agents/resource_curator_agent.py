@@ -1,7 +1,7 @@
 import logging
 from ..config import get_settings
 from ..core.llm import get_llm, invoke_llm, extract_json
-from ..core.vectorstore import courses_collection
+from ..core.vectorstore import courses_collection, with_fresh
 from ..providers.youtube import search_youtube_videos
 from ..schemas import PathResource
 
@@ -47,7 +47,7 @@ def curate_resources(skill_id: str, skill_name: str, depth_score: int, objective
         candidates[res.course_id] = res
 
     # Course catalog candidates
-    hits = courses_collection().get(where={"skill_id": skill_id})
+    hits = with_fresh(courses_collection, lambda c: c.get(where={"skill_id": skill_id}))
     if hits and hits["ids"]:
         for cid, meta in zip(hits["ids"][:5], hits["metadatas"][:5]):
             candidates[cid] = PathResource(

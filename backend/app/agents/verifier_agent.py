@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 from ..config import get_settings
 from ..core.llm import LLMUnavailable, extract_json, get_llm, invoke_llm
 from ..core.taxonomy import load_taxonomy, subtopics_for
-from ..core.vectorstore import courses_collection
+from ..core.vectorstore import courses_collection, with_fresh
 from ..schemas import FGCRCritique, GapReport, LearningPath, StudentProfile
 
 log = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ def _hard_checks(path: LearningPath, gap_report: GapReport,
                 issues.append(f"'{taxonomy[pre].name}' must come before '{step.skill_name}'.")
 
     # G: resources must exist in the catalog and teach the right skill
-    catalog = courses_collection().get()
+    catalog = with_fresh(courses_collection, lambda c: c.get())
     catalog_skill = dict(zip(catalog["ids"], [m["skill_id"] for m in catalog["metadatas"]]))
     for step in path.steps:
         if not step.resources:

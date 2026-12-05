@@ -1,0 +1,89 @@
+{
+ "profile": {
+  "raw_text": "Systems engineer with three years of experience administering Linux servers. Writes Bash and Python automation scripts, manages networking and firewalls, and has deployed services with Docker and Kubernetes on AWS. Builds CI/CD pipelines with Jenkins and GitHub Actions, monitors services with Prometheus and Grafana, and uses Terraform for infrastructure as code.",
+  "skills": [
+   {
+    "skill_id": "linux",
+    "name": "Linux Administration",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "administering Linux servers"
+   },
+   {
+    "skill_id": "bash",
+    "name": "Bash / Shell Scripting",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "Writes Bash and Python automation scripts"
+   },
+   {
+    "skill_id": "python",
+    "name": "Python",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "Writes Bash and Python automation scripts"
+   },
+   {
+    "skill_id": "networking",
+    "name": "Computer Networking",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "manages networking and firewalls"
+   },
+   {
+    "skill_id": "network-security",
+    "name": "Network Security",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "manages networking and firewalls"
+   },
+   {
+    "skill_id": "docker",
+    "name": "Docker & Containers",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "deployed services with Docker and Kubernetes on AWS"
+   },
+   {
+    "skill_id": "kubernetes",
+    "name": "Kubernetes",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "deployed services with Docker and Kubernetes on AWS"
+   },
+   {
+    "skill_id": "aws",
+    "name": "AWS",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "deployed services with Docker and Kubernetes on AWS"
+   },
+   {
+    "skill_id": "cicd",
+    "name": "CI/CD Pipelines",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "Builds CI/CD pipelines with Jenkins and GitHub Actions"
+   },
+   {
+    "skill_id": "monitoring",
+    "name": "Monitoring & Observability",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "monitors services with Prometheus and Grafana"
+   },
+   {
+    "skill_id": "terraform",
+    "name": "Terraform / IaC",
+    "level": "advanced",
+    "depth_score": 8,
+    "evidence": "uses Terraform for infrastructure as code"
+   }
+  ],
+  "education": "B.E. Electronics and Communication, 3 years of work experience",
+  "interests": [],
+  "hours_per_week": 8,
+  "target_role": "Cybersecurity Analyst"
+ },
+ "notes": []
+}

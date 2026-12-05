@@ -45,7 +45,9 @@ class AdzunaJobProvider(JobProvider):
             },
             timeout=30,
         )
-        resp.raise_for_status()
+        if resp.is_error:
+            # not raise_for_status(): its message carries the URL, and the URL carries app_key
+            raise RuntimeError(f"Adzuna API returned HTTP {resp.status_code}")
         results = resp.json().get("results", [])
         return [
             Posting(

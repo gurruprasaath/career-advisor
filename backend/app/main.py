@@ -34,6 +34,7 @@ def _validate_github_ident(value: str, field_name: str) -> None:
         raise HTTPException(400, f"Invalid {field_name}")
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO line logs full URLs, API keys included
 log = logging.getLogger("advisor")
 
 

@@ -42,5 +42,7 @@ def search_youtube_videos(query: str, max_results: int = 3) -> list[PathResource
             ))
         return resources
     except Exception as e:
-        log.error("Failed to fetch from YouTube API: %s", e)
+        # never log e itself: requests puts the URL, and so key=, in the message
+        log.error("Failed to fetch from YouTube API: %s (HTTP %s)", type(e).__name__,
+                  getattr(getattr(e, "response", None), "status_code", None))
         return []

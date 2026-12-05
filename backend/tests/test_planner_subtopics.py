@@ -86,3 +86,12 @@ def test_draft_values_used_unknown_skill_dropped_bad_weeks_replaced():
     assert by_id["sql"].milestone == "Mile S"
     assert by_id["sql"].estimated_weeks != 99 and 0.5 <= by_id["sql"].estimated_weeks <= 8
     assert path.rationale == "why"
+
+
+def test_plandraft_nulls_coerced_and_bad_step_dropped():
+    d = PlanDraft.model_validate({"rationale": None, "steps": [
+        {"skill_id": "python", "objective": None, "milestone": None, "estimated_weeks": "x"},
+        {"objective": "no id"},
+        {"skill_id": "sql", "objective": "ok"}]})
+    assert d.rationale == "" and [s.skill_id for s in d.steps] == ["python", "sql"]
+    assert d.steps[0].objective == "" and d.steps[0].milestone == "" and d.steps[0].estimated_weeks == 0.0

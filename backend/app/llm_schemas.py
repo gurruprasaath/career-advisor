@@ -89,6 +89,11 @@ class PlanStepDraft(BaseModel):
     # deterministic estimate, so a bad number must not discard the whole draft.
     estimated_weeks: float = 0.0
 
+    @field_validator("objective", "milestone", mode="before")
+    @classmethod
+    def _none_to_empty(cls, v):
+        return "" if v is None else v
+
     @field_validator("estimated_weeks", mode="before")
     @classmethod
     def _tolerant_weeks(cls, v):
@@ -101,3 +106,21 @@ class PlanStepDraft(BaseModel):
 class PlanDraft(BaseModel):
     steps: list[PlanStepDraft]
     rationale: str = ""
+
+    @field_validator("rationale", mode="before")
+    @classmethod
+    def _rationale_none(cls, v):
+        return "" if v is None else v
+
+    @field_validator("steps", mode="before")
+    @classmethod
+    def _drop_bad_steps(cls, v):
+        if not isinstance(v, list):
+            return v
+        good = []
+        for item in v:
+            try:
+                good.append(PlanStepDraft.model_validate(item))
+            except ValidationError:
+                pass
+        return good

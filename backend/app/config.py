@@ -46,16 +46,6 @@ class Settings(BaseSettings):
     max_revision_loops: int = 1
     verifier_pass_threshold: float = 3.5  # mean FGCR score out of 5
 
-    # removed in Task 12
-    @property
-    def planner_model(self) -> str:
-        return self.ollama_model
-
-    # removed in Task 12
-    @property
-    def fast_model(self) -> str:
-        return self.ollama_model
-
 
 @lru_cache
 def get_settings() -> Settings:

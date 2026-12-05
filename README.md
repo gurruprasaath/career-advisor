@@ -34,7 +34,7 @@ Instructional Design* (IEEE Transactions on Learning Technologies, 2025). See
 ```
 
 Orchestrated with **LangGraph** (plan → verify → revise loop, max 2 revisions).
-LLM: **Groq** (Llama 3.3 70B for planning/critique, Llama 3.1 8B for extraction).
+LLM: local **Ollama** (`qwen2.5:7b-instruct`, one model for every agent).
 Embeddings/RAG: **ChromaDB** with built-in ONNX MiniLM (no GPU, no key needed).
 
 ### Research contributions (vs. base paper & related work)
@@ -56,7 +56,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements.txt
-copy .env.example .env          # then add your free GROQ_API_KEY (console.groq.com)
+copy .env.example .env          # local Ollama needs no API key
 uvicorn app.main:app --reload --port 8010
 ```
 

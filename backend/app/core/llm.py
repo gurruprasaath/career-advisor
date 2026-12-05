@@ -1,8 +1,5 @@
 """Native Ollama client: schema-constrained JSON via /api/chat."""
-import json
 import logging
-import re
-from types import SimpleNamespace
 from typing import TypeVar
 
 import httpx
@@ -78,44 +75,3 @@ def preload() -> None:
         r.raise_for_status()
     except httpx.HTTPError as e:
         log.warning("Ollama preload of model %s failed: %s", s.ollama_model, e)
-
-
-def get_llm(model: str | None = None, temperature: float = 0.2):  # legacy shim, removed in Task 12
-    return None
-
-
-def invoke_llm(llm, prompt: str, retries: int = 2, delay: float = 3.0):  # legacy shim, removed in Task 12
-    return SimpleNamespace(content=chat_text(prompt))
-
-
-# legacy shim, removed in Task 12
-def extract_json(text: str) -> dict | list:
-    """Pull the first JSON object/array out of an LLM response.
-
-    Handles bare JSON, ```json fences, and leading/trailing prose.
-    """
-    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
-    if fenced:
-        text = fenced.group(1)
-    text = text.strip()
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-    # first balanced {...} or [...]
-    for opener, closer in (("{", "}"), ("[", "]")):
-        start = text.find(opener)
-        if start == -1:
-            continue
-        depth = 0
-        for i in range(start, len(text)):
-            if text[i] == opener:
-                depth += 1
-            elif text[i] == closer:
-                depth -= 1
-                if depth == 0:
-                    try:
-                        return json.loads(text[start:i + 1])
-                    except json.JSONDecodeError:
-                        break
-    raise ValueError(f"No parseable JSON in LLM output: {text[:200]!r}")

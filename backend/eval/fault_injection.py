@@ -13,7 +13,7 @@ from collections import Counter
 
 from .common import RESULTS, configure, install_replay, read_jsonl
 
-configure("local")
+configure()
 install_replay()
 from app.agents.market_agent import analyse_market  # noqa: E402
 from app.agents.verifier_agent import _hard_checks  # noqa: E402
@@ -63,27 +63,32 @@ def perturb(path, kind, top_id):
         return p
 
 
-dim = {"prereq": "feasibility", "fake_res": "groundedness", "drop_top": "coverage", "weeks": "realism"}
-caught, total, clean_flagged, clean_total = Counter(), Counter(), 0, 0
-for r in read_jsonl(RESULTS / "matrix_local.jsonl"):
-    if r["condition"] != "full" or r.get("error"):
-        continue
-    d = json.loads((RESULTS / f"profile_{r['profile']}.json").read_text(encoding="utf-8"))
-    prof = StudentProfile(**d["profile"]).model_copy(update={"target_role": r["role"]})
-    demand, req, _ = analyse_market(r["role"])
-    gr = compute_gaps(prof, demand, req)
-    path = to_path(r["plan"], r["role"])
-    caps, issues = _hard_checks(path, gr, prof)
-    clean_total += 1
-    clean_flagged += bool(issues)
-    for kind in dim:
-        bad = perturb(path, kind, gr.gaps[0].skill_id)
-        if bad is None:
+def main() -> None:
+    dim = {"prereq": "feasibility", "fake_res": "groundedness", "drop_top": "coverage", "weeks": "realism"}
+    caught, total, clean_flagged, clean_total = Counter(), Counter(), 0, 0
+    for r in read_jsonl(RESULTS / "matrix_local.jsonl"):
+        if r["condition"] != "full" or r.get("error"):
             continue
-        caps, issues = _hard_checks(bad, gr, prof)
-        total[kind] += 1
-        caught[kind] += caps[dim[kind]] < 5.0
-res = {"clean_plans": clean_total, "clean_plans_flagged": clean_flagged,
-       "injected": dict(total), "caught": {k: int(v) for k, v in caught.items()}}
-(RESULTS / "fault_injection.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
-print(res)
+        d = json.loads((RESULTS / f"profile_{r['profile']}.json").read_text(encoding="utf-8"))
+        prof = StudentProfile(**d["profile"]).model_copy(update={"target_role": r["role"]})
+        demand, req, _ = analyse_market(r["role"])
+        gr = compute_gaps(prof, demand, req)
+        path = to_path(r["plan"], r["role"])
+        caps, issues = _hard_checks(path, gr, prof)
+        clean_total += 1
+        clean_flagged += bool(issues)
+        for kind in dim:
+            bad = perturb(path, kind, gr.gaps[0].skill_id)
+            if bad is None:
+                continue
+            caps, issues = _hard_checks(bad, gr, prof)
+            total[kind] += 1
+            caught[kind] += caps[dim[kind]] < 5.0
+    res = {"clean_plans": clean_total, "clean_plans_flagged": clean_flagged,
+           "injected": dict(total), "caught": {k: int(v) for k, v in caught.items()}}
+    (RESULTS / "fault_injection.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    print(res)
+
+
+if __name__ == "__main__":
+    main()

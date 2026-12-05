@@ -35,13 +35,9 @@ def slug(role: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", role.lower()).strip("-")
 
 
-def configure(llm: str) -> None:
-    """llm = 'local' (Ollama only, Groq disabled) or 'groq' (Groq first, as in production)."""
-    if llm == "local":
-        os.environ["GROQ_API_KEYS"] = ""
-    else:
-        os.environ.pop("GROQ_API_KEYS", None)  # fall back to backend/.env
-    os.environ["JOB_PROVIDER"] = "jobspy"
+def configure(provider: str = "snapshot") -> None:
+    """Evaluation runs on Ollama only; `provider` selects the job source ("snapshot" replays the frozen postings)."""
+    os.environ["JOB_PROVIDER"] = provider
     # Live YouTube search is disabled in every evaluation run: the Data API quota (about 100 searches per day) is
     # smaller than one evaluation sweep, and quota exhaustion mid-run would change the candidates of later runs.
     os.environ["YOUTUBE_API_KEY"] = ""
@@ -75,6 +71,7 @@ def environment() -> dict:
         except Exception as e:  # pragma: no cover
             return f"unavailable ({e})"
     from app.config import get_settings
+    from app.core.versions import current
     s = get_settings()
     return {
         "date": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -85,9 +82,8 @@ def environment() -> dict:
                                    "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory"]) or 0) / 1e9, 1),
         "gpu": run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"]),
         "ollama": run(["ollama", "--version"]),
-        "local_model": s.planner_model,
-        "groq_model": s.groq_model,
-        "groq_keys_configured": len([k for k in s.groq_api_keys.split(",") if k.strip()]) if s.groq_api_keys else 0,
+        "local_model": s.ollama_model,
+        "versions": current(),
         "max_revision_loops": s.max_revision_loops,
         "verifier_pass_threshold": s.verifier_pass_threshold,
     }

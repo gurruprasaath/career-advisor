@@ -1,0 +1,43 @@
+import importlib
+from pathlib import Path
+
+import pytest
+
+
+@pytest.mark.parametrize("mod", ["eval.common", "eval.conditions", "eval.bench_latency",
+                                 "eval.gap_stability", "eval.run_matrix", "eval.threshold_study",
+                                 "eval.fault_injection", "scripts.find_missing_skills"])
+def test_imports(mod):
+    importlib.import_module(mod)
+
+
+def test_no_groq_or_legacy_names_left():
+    src = "\n".join(p.read_text(encoding="utf-8") for p in Path("app").rglob("*.py"))
+    for name in ("groq", "GROQ", "invoke_llm", "get_llm", "extract_json", "planner_model", "fast_model"):
+        assert name not in src
+
+
+def test_configure_defaults_to_snapshot_and_has_no_groq(monkeypatch):
+    import os
+    from eval.common import configure
+    monkeypatch.delenv("JOB_PROVIDER", raising=False)
+    configure()
+    assert os.environ["JOB_PROVIDER"] == "snapshot"
+    assert "llm" not in configure.__code__.co_varnames[:configure.__code__.co_argcount]
+
+
+def test_instrument_counts_chat_json_calls_per_agent(monkeypatch):
+    import app.agents.planner_agent as planner
+    import app.core.llm as llm
+    from pydantic import BaseModel
+    from eval import conditions as C
+
+    class Out(BaseModel):
+        x: int
+
+    monkeypatch.setattr(llm, "_chat", lambda *a, **k: '{"x": 1}')
+    monkeypatch.setattr(planner, "chat_json", planner.chat_json)  # restored after the test
+    C.instrument()
+    C.drain_calls()
+    assert planner.chat_json("p", Out) == Out(x=1)
+    assert [c["agent"] for c in C.drain_calls()] == ["planner"]

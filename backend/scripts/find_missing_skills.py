@@ -16,9 +16,10 @@ import re
 from pathlib import Path
 
 import httpx
+from pydantic import BaseModel
 
 from app.config import get_settings
-from app.core.llm import extract_json, get_llm, invoke_llm
+from app.core.llm import chat_json
 from app.core.taxonomy import match_mention
 from app.providers import get_job_provider
 
@@ -47,7 +48,7 @@ EXTRACT_PROMPT = """From the job descriptions below, list every distinct technol
 
 {descriptions}
 
-Return ONLY a JSON array of strings."""
+Return ONLY JSON: {{"terms": ["...", "..."]}}"""
 
 
 def normalize(term: str) -> str:
@@ -82,18 +83,18 @@ def esco_skills(role: str) -> tuple[str, list[str]]:
     return f"{detail['title']} <{uri}> (closest ESCO occupation)", titles
 
 
+class Terms(BaseModel):
+    terms: list[str] = []
+
+
 def llm_terms(descriptions: list[str]) -> list[str]:
-    llm = get_llm(get_settings().fast_model)
     terms: list[str] = []
     for i in range(0, len(descriptions), LLM_BATCH):
         batch = "\n---\n".join(d[:DESC_CHARS] for d in descriptions[i:i + LLM_BATCH])
         try:
-            data = extract_json(invoke_llm(llm, EXTRACT_PROMPT.format(descriptions=batch)).content)
-        except Exception as e:  # research script: log a bad batch and keep going
+            terms += chat_json(EXTRACT_PROMPT.format(descriptions=batch), Terms).terms
+        except ValueError as e:  # research script: log a batch with no valid JSON and keep going (LLMUnavailable aborts)
             print(f"  LLM batch failed: {e}")
-            continue
-        if isinstance(data, list):
-            terms += [t for t in data if isinstance(t, str)]
     return terms
 
 

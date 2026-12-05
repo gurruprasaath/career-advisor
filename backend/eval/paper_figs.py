@@ -11,19 +11,16 @@ R = Path(__file__).resolve().parent / "results"
 plt.rcParams.update({"font.family": "Times New Roman", "font.size": 8})
 
 # latency
-g = [json.loads(x) for x in (R / "latency_groq.jsonl").read_text(encoding="utf-8").splitlines()]
 l = [json.loads(x) for x in (R / "latency_local.jsonl").read_text(encoding="utf-8").splitlines()]
-groups = [("Groq first, clean runs", [r["seconds"] for r in g if not r["groq_fell_back_to_ollama"]]),
-          ("Groq first, all runs", [r["seconds"] for r in g]),
-          ("Local only, warm", [r["seconds"] for r in l if not r["cold"]]),
+groups = [("Local only, warm", [r["seconds"] for r in l if not r["cold"]]),
           ("Local only, cold", [r["seconds"] for r in l if r["cold"]])]
 fig, ax = plt.subplots(figsize=(3.3, 1.5))
 for i, (name, v) in enumerate(groups[::-1]):
     m = st.median(v)
-    ax.barh(i, m, color="#555555" if "Groq" in name else "#BBBBBB", edgecolor="black", linewidth=0.5)
+    ax.barh(i, m, color="#BBBBBB", edgecolor="black", linewidth=0.5)
     ax.plot([min(v), max(v)], [i, i], color="black", lw=1.2)
     ax.text(max(v) + 0.8, i, f"{m:.1f} s (n={len(v)})", va="center", fontsize=7)
-ax.set_yticks(range(4)); ax.set_yticklabels([n for n, _ in groups[::-1]], fontsize=7)
+ax.set_yticks(range(len(groups))); ax.set_yticklabels([n for n, _ in groups[::-1]], fontsize=7)
 ax.set_xlabel("Full advisory run time (s)"); ax.set_xlim(0, 56)
 ax.spines[["top", "right"]].set_visible(False)
 fig.tight_layout(); fig.savefig(R / "fig_latency.png", dpi=300)

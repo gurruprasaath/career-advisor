@@ -6,6 +6,7 @@ component off, by replacing a single function for the duration of the run.
 import json
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 
 import app.agents.planner_agent as planner
 import app.agents.profile_agent as profile_agent
@@ -13,12 +14,11 @@ import app.agents.resource_curator_agent as curator
 import app.agents.review_agent as review_agent
 import app.agents.verifier_agent as verifier
 import app.core.llm as llm_mod
+from langgraph.graph import END, StateGraph
+from pydantic import BaseModel
 from app.agents.market_agent import analyse_market
-from app.agents.planner_agent import build_path
-from app.agents.verifier_agent import verify_path
-from app.config import get_settings
 from app.core.gap_engine import compute_gaps
-from app.core.llm import extract_json, get_llm, invoke_llm
+from app.core.graph import AdvisorState, plan_node, route_after_verify, verify_node
 from app.schemas import PathResource, StudentProfile
 
 from .common import RESULTS
@@ -30,34 +30,31 @@ PROFILE_STORE = RESULTS
 # LLM-call instrumentation (counts calls, wall time per agent and which backend served them)
 # --------------------------------------------------------------------------------------
 CALLS: list = []
-_state = {"backend": None}
-_orig_invoke = llm_mod.invoke_llm
-_orig_groq = llm_mod._invoke_groq
+_ORIG = {n: getattr(llm_mod, n) for n in ("chat_json", "chat_text")}
+# The eval-only baselines call the LLM through these two names so that they are counted too.
+single_chat_json = free_chat_json = llm_mod.chat_json
 
 
-def _groq_wrapper(prompt):
-    result = _orig_groq(prompt)
-    _state["backend"] = "groq"
-    return result
-
-
-def _make_wrapper(name):
-    def wrapper(llm, prompt, *a, **k):
-        _state["backend"] = "ollama"
+def _make_wrapper(name, orig):
+    def wrapper(*a, **k):
         t0 = time.perf_counter()
         try:
-            return _orig_invoke(llm, prompt, *a, **k)
+            return orig(*a, **k)
         finally:
-            CALLS.append({"agent": name, "seconds": round(time.perf_counter() - t0, 3), "backend": _state["backend"]})
+            CALLS.append({"agent": name, "seconds": round(time.perf_counter() - t0, 3)})
     return wrapper
 
 
 def instrument() -> None:
-    llm_mod._invoke_groq = _groq_wrapper
+    """Count every LLM call per agent by wrapping chat_json/chat_text as imported into each agent module."""
     for mod, name in ((planner, "planner"), (verifier, "verifier"), (curator, "curator"),
                       (profile_agent, "profile"), (review_agent, "review")):
-        mod.invoke_llm = _make_wrapper(name)
-    globals()["invoke_llm"] = _make_wrapper("single_prompt")
+        for fn, orig in _ORIG.items():
+            if hasattr(mod, fn):
+                setattr(mod, fn, _make_wrapper(name, orig))
+    g = globals()
+    g["single_chat_json"] = _make_wrapper("single_prompt", _ORIG["chat_json"])
+    g["free_chat_json"] = _make_wrapper("curator", _ORIG["chat_json"])
 
 
 def drain_calls() -> list:
@@ -74,7 +71,6 @@ def summarise_calls(calls: list) -> dict:
         "llm_calls": len(calls),
         "llm_seconds": round(sum(c["seconds"] for c in calls), 2),
         "seconds_by_agent": per_agent,
-        "calls_by_backend": {b: sum(1 for c in calls if c["backend"] == b) for b in ("groq", "ollama")},
     }
 
 
@@ -105,26 +101,33 @@ def market_and_gaps(profile: StudentProfile, role: str):
 
 
 # --------------------------------------------------------------------------------------
-# Plan -> verify -> revise loop (identical to the LangGraph routing in app/core/graph.py)
+# Plan -> verify -> revise loop: the real plan/verify nodes and routing from app/core/graph.py
 # --------------------------------------------------------------------------------------
+@lru_cache
+def _loop_graph(verify: bool):
+    g = StateGraph(AdvisorState)
+    g.add_node("plan", plan_node)
+    g.set_entry_point("plan")
+    if verify:
+        g.add_node("verify", verify_node)
+        g.add_edge("plan", "verify")
+        g.add_conditional_edges("verify", route_after_verify, {"revise": "plan", "pass": END})
+    else:
+        g.add_edge("plan", END)
+    return g.compile()
+
+
 def plan_verify_loop(profile, gap_report, verify=True):
-    revisions = 0
-    revision_request = ""
+    final: dict = {}
     attempts = []
-    path = critique = None
-    while True:
-        path, _ = build_path(profile, gap_report, revision_request=revision_request)
-        if not verify:
-            break
-        critique, _ = verify_path(path, gap_report, profile)
-        attempts.append({"mean": round(critique.mean_score, 2), "passed": critique.passed})
-        if critique.passed:
-            break
-        revision_request = critique.revision_request
-        revisions += 1
-        if revisions > get_settings().max_revision_loops:
-            break
-    return path, critique, revisions, attempts
+    for update in _loop_graph(verify).stream(
+            {"profile": profile, "gap_report": gap_report, "revisions": 0, "notes": []}, stream_mode="updates"):
+        for node, delta in update.items():
+            final.update(delta or {})
+            if node == "verify":
+                c = delta["critique"]
+                attempts.append({"mean": round(c.mean_score, 2), "passed": c.passed})
+    return final["path"], final.get("critique"), final.get("revisions", 0), attempts
 
 
 # ablation helpers -------------------------------------------------------------------------
@@ -140,6 +143,27 @@ def no_rule_caps():
         verifier._hard_checks = orig
 
 
+class FreeResource(BaseModel):
+    title: str = ""
+    provider: str = ""
+    url: str = ""
+
+
+class FreeResources(BaseModel):
+    resources: list[FreeResource] = []
+
+
+class SingleStep(BaseModel):
+    skill: str = ""
+    objective: str = ""
+    estimated_weeks: float | None = None
+    resources: list[FreeResource] = []
+
+
+class SinglePlan(BaseModel):
+    steps: list[SingleStep] = []
+
+
 FREE_RESOURCE_PROMPT = """You are a learning-resource curator. Suggest exactly {k} online learning resources for a student studying "{skill}" ({level} level).
 Return ONLY JSON: {{"resources": [{{"title": "...", "provider": "...", "url": "https://..."}}]}}"""
 
@@ -152,15 +176,12 @@ def no_retrieval():
     def free_one(skill_id, skill_name, depth_score, objective, k=2):
         level = "beginner" if depth_score < 4 else "intermediate" if depth_score < 8 else "advanced"
         try:
-            resp = invoke_llm(get_llm(get_settings().planner_model),
-                                      FREE_RESOURCE_PROMPT.format(k=k, skill=skill_name, level=level))
-            data = extract_json(resp.content)
-            items = data.get("resources", []) if isinstance(data, dict) else data
-            return [PathResource(course_id=f"gen-{skill_id}-{i}", title=str(r.get("title", "")),
-                                 provider=str(r.get("provider", "LLM")), url=str(r.get("url", "")), free=True)
-                    for i, r in enumerate(items[:k])]
-        except Exception:
+            data = free_chat_json(FREE_RESOURCE_PROMPT.format(k=k, skill=skill_name, level=level), FreeResources)
+        except ValueError:  # the model never produced valid JSON: this condition gets no resources (LLMUnavailable still surfaces)
             return []
+        return [PathResource(course_id=f"gen-{skill_id}-{i}", title=r.title, provider=r.provider or "LLM",
+                             url=r.url, free=True)
+                for i, r in enumerate(data.resources[:k])]
 
     def free_resources(items, k=2):
         return {i["skill_id"]: free_one(i["skill_id"], i["skill_name"], i["depth_score"], i["objective"], k)
@@ -209,22 +230,12 @@ Return ONLY JSON:
 
 
 def run_single_prompt(role, spec):
-    resp = invoke_llm(get_llm(get_settings().planner_model),
-                      SINGLE_PROMPT.format(role=role, hours=spec["hours_per_week"], resume=spec["resume"]))
-    data = extract_json(resp.content)
-    raw_steps = data.get("steps", []) if isinstance(data, dict) else data
-    steps = []
-    for k, st in enumerate(raw_steps[:8], start=1):
-        try:
-            weeks = float(st.get("estimated_weeks"))
-        except (TypeError, ValueError):
-            weeks = None
-        steps.append({
-            "order": k, "skill_id": map_skill(str(st.get("skill", ""))), "name": str(st.get("skill", "")),
-            "weeks": weeks,
-            "resources": [{"id": "", "title": str(r.get("title", "")), "url": str(r.get("url", ""))}
-                          for r in (st.get("resources") or [])[:2] if isinstance(r, dict)],
-        })
+    data = single_chat_json(SINGLE_PROMPT.format(role=role, hours=spec["hours_per_week"], resume=spec["resume"]),
+                            SinglePlan, num_predict=4096)
+    steps = [{
+        "order": k, "skill_id": map_skill(st.skill), "name": st.skill, "weeks": st.estimated_weeks,
+        "resources": [{"id": "", "title": r.title, "url": r.url} for r in st.resources[:2]],
+    } for k, st in enumerate(data.steps[:8], start=1)]
     return {"plan": {"steps": steps, "total_weeks": None}}
 
 

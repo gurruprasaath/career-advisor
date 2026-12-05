@@ -91,6 +91,21 @@ def test_preload_logs_warning_naming_model_when_missing(fake_post, caplog):
     assert "qwen2.5:7b-instruct" in caplog.text
 
 
+def test_preload_loads_model_at_analysis_context_size(fake_post):
+    from app.core.llm import preload
+    fake_post.return_value = _resp({})
+    preload()
+    assert fake_post.call_args.kwargs["json"]["options"]["num_ctx"] == 8192
+
+
+def test_validation_retry_varies_seed(fake_post):
+    fake_post.side_effect = [_resp({"message": {"content": "not json"}}),
+                             _resp({"message": {"content": '{"x": 1}'}})]
+    assert chat_json("p", Out) == Out(x=1)
+    seeds = [c.kwargs["json"]["options"]["seed"] for c in fake_post.call_args_list]
+    assert seeds == [42, 43]
+
+
 def test_unavailable_raises_are_counted(fake_post):
     from app.core import llm
     fake_post.side_effect = httpx.ConnectError("refused")

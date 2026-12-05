@@ -29,7 +29,8 @@ def unavailable_count() -> int:
     return _unavailable
 
 
-def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = None) -> str:
+def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = None,
+          seed: int = 42) -> str:
     s = get_settings()
     body = {
         "model": s.ollama_model,
@@ -37,7 +38,7 @@ def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = 
         "stream": False,
         "keep_alive": -1,
         "options": {"num_ctx": s.ollama_num_ctx, "temperature": temperature,
-                    "num_predict": num_predict, "seed": 42},
+                    "num_predict": num_predict, "seed": seed},
     }
     if fmt is not None:
         body["format"] = fmt
@@ -54,7 +55,8 @@ def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = 
 
 def chat_json(prompt: str, schema: type[T], *, temperature: float = 0.0, num_predict: int = 2048) -> T:
     for attempt in range(2):
-        content = _chat(prompt, temperature, num_predict, schema.model_json_schema())
+        # a new seed on retry: the same deterministic request would fail the same way
+        content = _chat(prompt, temperature, num_predict, schema.model_json_schema(), seed=42 + attempt)
         try:
             return schema.model_validate_json(content)
         except ValidationError:
@@ -86,7 +88,8 @@ def preload() -> None:
     s = get_settings()
     try:
         r = httpx.post(f"{s.ollama_url}/api/generate",
-                       json={"model": s.ollama_model, "prompt": "", "keep_alive": -1},
+                       json={"model": s.ollama_model, "prompt": "", "keep_alive": -1,
+                             "options": {"num_ctx": s.ollama_num_ctx}},
                        timeout=s.ollama_timeout_s)
         r.raise_for_status()
     except httpx.HTTPError as e:

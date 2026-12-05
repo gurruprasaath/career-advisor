@@ -24,6 +24,9 @@ $Port = [int](Cfg 'PORT' 8701)
 $FrontPort = [int](Cfg 'FRONTEND_PORT' 5173)
 $OllamaUrl = (Cfg 'OLLAMA_URL' 'http://127.0.0.1:11434').TrimEnd('/')
 $Model = Cfg 'OLLAMA_MODEL' 'qwen2.5:7b-instruct'
+if ((Cfg 'JOB_PROVIDER' 'snapshot') -ne 'snapshot') {
+    Write-Host "JOB_PROVIDER in backend\.env is not 'snapshot' - the demo will need internet for job postings. Set JOB_PROVIDER=snapshot for offline use." -ForegroundColor Yellow
+}
 
 # 1. Python
 $py = Join-Path $Backend '.venv\Scripts\python.exe'
@@ -56,8 +59,8 @@ if ($Ngrok) {
     if (-not $domain) { Fail "NGROK_DOMAIN missing in backend\.env (required for -Ngrok)." }
 }
 
-# 4-5. Start backend and frontend, each in its own window
-Start-Process $py -ArgumentList '-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', $Port -WorkingDirectory $Backend | Out-Null
+# 4-5. Start backend and frontend, each in its own window (cmd /k keeps a crashed window open)
+Start-Process cmd.exe -ArgumentList '/k', ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port $Port" -WorkingDirectory $Backend | Out-Null
 $front = Join-Path $Root 'frontend'
 if (-not (Test-Path (Join-Path $front 'node_modules'))) { Write-Host 'node_modules missing, frontend window will need: npm install' -ForegroundColor Yellow }
 Start-Process cmd.exe -ArgumentList '/k', 'npm run dev' -WorkingDirectory $front | Out-Null
@@ -65,14 +68,15 @@ Start-Process cmd.exe -ArgumentList '/k', 'npm run dev' -WorkingDirectory $front
 # 7. Optional ngrok
 if ($Ngrok) { Start-Process ngrok -ArgumentList 'http', "--domain=$domain", $FrontPort | Out-Null }
 
-# 6. Wait for health (1 poll/s, 120 polls max)
-Write-Host "Waiting for backend on port $Port ..."
+# 6. Wait for health through Vite's proxy: proves frontend, proxy and backend together (1 poll/s, 120 polls max)
+$health = "http://localhost:$FrontPort/api/health"
+Write-Host "Waiting for $health ..."
 $status = $null
 for ($i = 0; $i -lt 120; $i++) {
-    try { $status = (Invoke-RestMethod "http://127.0.0.1:$Port/api/health" -TimeoutSec 2).status; if ($status -eq 'ok') { break } } catch { }
+    try { $status = (Invoke-RestMethod $health -TimeoutSec 2).status; if ($status -eq 'ok') { break } } catch { }
     Start-Sleep -Seconds 1
 }
-if (-not $status) { Fail "Backend did not respond within 120 s. Check the backend window." }
-if ($status -ne 'ok') { Write-Host "Health status is '$status' (not ok); see http://127.0.0.1:$Port/api/health" -ForegroundColor Yellow }
+if (-not $status) { Fail "No answer from $health within 120 s. Check the backend and frontend windows." }
+if ($status -ne 'ok') { Write-Host "Health status is '$status' (not ok); see $health" -ForegroundColor Yellow }
 Start-Process "http://localhost:$FrontPort"
 Write-Host "Running: frontend http://localhost:$FrontPort, backend http://127.0.0.1:$Port. Close the two windows to stop."

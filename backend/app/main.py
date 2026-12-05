@@ -6,10 +6,8 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Depends
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-import PyPDF2
 import io
 
 from .config import get_settings
@@ -42,19 +40,10 @@ async def lifespan(app: FastAPI):
     run_migrations(engine)
     counts = warm_up()
     log.info("vector store ready: %s", counts)
-    if not get_settings().llm_available:
-        log.warning("LLM unavailable — agents will run in deterministic fallback mode.")
     yield
 
 
 app = FastAPI(title="Autonomous Career Advisor", version="0.1.0", lifespan=lifespan)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 def get_db():
     db = database.SessionLocal()
@@ -69,7 +58,7 @@ def health():
     s = get_settings()
     return {
         "status": "ok",
-        "llm_available": s.llm_available,
+        "ollama_model": s.ollama_model,
         "job_provider": s.job_provider,
         "collections": warm_up(),
     }

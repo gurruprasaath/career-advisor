@@ -28,3 +28,5 @@ frontend/dist-ssr/
 
 # Superpowers scratch (git-ignored progress ledger, per skill docs)
 .superpowers/
+
+backend/.jwt_secret

@@ -2,7 +2,9 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.exc import OperationalError
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./advisor.db"
+from ..config import BACKEND_DIR
+
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{(BACKEND_DIR / 'advisor.db').as_posix()}"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
@@ -10,14 +12,6 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 
 # SQLite ADD COLUMN is safe for existing tables; there's no Alembic here, so
 # this is a deliberately minimal "add columns if missing" migration — not a

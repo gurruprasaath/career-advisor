@@ -143,7 +143,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     )
     try:
         import jwt
-        payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
+        payload = jwt.decode(token, auth.get_jwt_secret(), algorithms=[auth.ALGORITHM])
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
@@ -204,8 +204,8 @@ def _get_owned_step(db: Session, step_id: int, current_user: models.User) -> mod
 
 
 @app.post("/api/github/repo/{username}/{repo_name}/analyze")
-def analyze_repo(username: str, repo_name: str, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    current_user = get_current_user(token, db)
+def analyze_repo(username: str, repo_name: str, db: Session = Depends(get_db),
+                 current_user: models.User = Depends(get_current_user)):
     _validate_github_ident(username, "username")
     _validate_github_ident(repo_name, "repo_name")
 
@@ -251,8 +251,8 @@ def analyze_repo(username: str, repo_name: str, token: str = Depends(oauth2_sche
 
 
 @app.post("/api/github/repo/{username}/{repo_name}/chat", response_model=RepoChatResponse)
-def chat_repo(username: str, repo_name: str, req: RepoChatRequest, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    current_user = get_current_user(token, db)
+def chat_repo(username: str, repo_name: str, req: RepoChatRequest, db: Session = Depends(get_db),
+                 current_user: models.User = Depends(get_current_user)):
     _validate_github_ident(username, "username")
     _validate_github_ident(repo_name, "repo_name")
 
@@ -288,8 +288,8 @@ def chat_repo(username: str, repo_name: str, req: RepoChatRequest, token: str = 
 
 
 @app.get("/api/github/repos")
-def list_analyzed_repos(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    current_user = get_current_user(token, db)
+def list_analyzed_repos(db: Session = Depends(get_db),
+                 current_user: models.User = Depends(get_current_user)):
     repos = crud.get_analyzed_repos(db, current_user.id)
     return [
         {

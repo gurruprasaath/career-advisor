@@ -22,11 +22,16 @@ def get_journeys_by_user(db: Session, user_id: int):
     return db.query(models.LearningJourney).filter(models.LearningJourney.user_id == user_id).all()
 
 def create_learning_journey(db: Session, user_id: int, target_role: str,
-                            gap_report_json: str = "{}", hours_per_week: int = 10):
+                            gap_report_json: str = "{}", hours_per_week: int = 10,
+                            commit: bool = True):
+    """commit=False only flushes (id assigned) so a caller can make it part of a larger transaction."""
     db_journey = models.LearningJourney(user_id=user_id, target_role=target_role,
                                         gap_report_json=gap_report_json,
                                         hours_per_week=hours_per_week)
     db.add(db_journey)
+    if not commit:
+        db.flush()
+        return db_journey
     db.commit()
     db.refresh(db_journey)
     return db_journey
@@ -38,7 +43,8 @@ def create_path_step(db: Session, step_data: dict):
     db.refresh(db_step)
     return db_step
 
-def create_path_steps(db: Session, journey_id: int, steps: list, order_offset: int = 0):
+def create_path_steps(db: Session, journey_id: int, steps: list, order_offset: int = 0,
+                      commit: bool = True):
     """order_offset lets recalculation append after already-kept completed
     steps instead of renumbering from 1; normal path creation leaves it 0."""
     import json
@@ -59,7 +65,8 @@ def create_path_steps(db: Session, journey_id: int, steps: list, order_offset: i
         )
         db_steps.append(db_step)
         db.add(db_step)
-    db.commit()
+    if commit:
+        db.commit()
     return db_steps
 
 
@@ -152,11 +159,12 @@ def create_competency_history(db: Session, user_id: int, skill_id: str, depth_sc
     db.refresh(db_history)
     return db_history
 
-def create_competency_history_batch(db: Session, rows: list[dict]) -> None:
+def create_competency_history_batch(db: Session, rows: list[dict], commit: bool = True) -> None:
     """Write several CompetencyHistory rows in one commit (e.g. one per skill
     at initial /api/advise time) instead of one commit per row."""
     db.add_all([models.CompetencyHistory(**row) for row in rows])
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def get_latest_competency(db: Session, user_id: int, skill_id: str) -> models.CompetencyHistory | None:

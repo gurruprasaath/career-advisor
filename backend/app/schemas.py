@@ -140,10 +140,26 @@ class AdvisorResult(BaseModel):
 
 
 class AdviseRequest(BaseModel):
-    resume_text: str
-    target_role: str
-    hours_per_week: int = 10
+    resume_text: str = Field(min_length=1, max_length=20000)
+    target_role: str = Field(min_length=1)
+    hours_per_week: int = Field(10, ge=1, le=60)
     education: str = ""
+
+
+class JobEvent(BaseModel):
+    t: float  # seconds since the job started
+    stage: str
+    msg: str
+
+
+class AdviseJobView(BaseModel):
+    job_id: str
+    status: Literal["queued", "running", "done", "failed"]
+    cached: bool
+    events: list[JobEvent] = []
+    result: AdvisorResult | None = None
+    error: str | None = None
+    journey_id: int | None = None
 
 class JobRecommendation(BaseModel):
     posting_id: str

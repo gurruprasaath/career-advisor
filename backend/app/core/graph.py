@@ -5,9 +5,11 @@
                                └──── revise ────┘   (≤ max_revision_loops)
 """
 import logging
+import operator
 from functools import lru_cache
-from typing import Optional, TypedDict
+from typing import Annotated, Callable, Optional, TypedDict
 
+from langgraph.config import get_stream_writer
 from langgraph.graph import END, StateGraph
 
 from ..agents.market_agent import analyse_market
@@ -42,26 +44,33 @@ class AdvisorState(TypedDict, total=False):
     resume_review: Optional[ResumeReviewResult]
     revision_request: str
     revisions: int
-    notes: list
+    notes: Annotated[list[str], operator.add]  # nodes return only their NEW notes
+
+
+def _progress(stage: str, msg: str) -> None:
+    """Custom stream message; a no-op unless the graph is streamed with "custom"."""
+    get_stream_writer()({"stage": stage, "msg": msg})
 
 
 def profile_node(state: AdvisorState) -> dict:
     req = state["request"]
     profile, notes = build_profile(req.resume_text, req.target_role,
                                    req.hours_per_week, req.education)
-    return {"profile": profile, "notes": state.get("notes", []) + notes}
+    _progress("profile", f"{len(profile.skills)} skills found")
+    return {"profile": profile, "notes": notes}
 
 
 def review_node(state: AdvisorState) -> dict:
     req = state["request"]
     review, notes = review_resume(req.resume_text, req.target_role)
-    return {"resume_review": review, "notes": state.get("notes", []) + notes}
+    return {"resume_review": review, "notes": notes}
 
 
 def market_node(state: AdvisorState) -> dict:
     demand, required_levels, notes = analyse_market(state["request"].target_role)
-    return {"demand": demand, "required_levels": required_levels,
-            "notes": state.get("notes", []) + notes}
+    when = f" as of {demand.as_of}" if demand.as_of else " (live)"
+    _progress("market", f"{demand.postings_analysed} postings from {demand.source}{when}")
+    return {"demand": demand, "required_levels": required_levels, "notes": notes}
 
 
 def gap_node(state: AdvisorState) -> dict:
@@ -72,15 +81,22 @@ def gap_node(state: AdvisorState) -> dict:
 def plan_node(state: AdvisorState) -> dict:
     path, notes = build_path(state["profile"], state["gap_report"],
                              revision_request=state.get("revision_request", ""))
-    return {"path": path, "notes": state.get("notes", []) + notes}
+    _progress("plan", f"{len(path.steps)} steps drafted")
+    return {"path": path, "notes": notes}
 
 
 def verify_node(state: AdvisorState) -> dict:
     critique, notes = verify_path(state["path"], state["gap_report"], state["profile"])
-    update: dict = {"critique": critique, "notes": state.get("notes", []) + notes}
-    if not critique.passed:
+    update: dict = {"critique": critique, "notes": notes}
+    if critique.passed:
+        _progress("verify", "passed")
+    else:
+        k = state.get("revisions", 0) + 1
         update["revision_request"] = critique.revision_request
-        update["revisions"] = state.get("revisions", 0) + 1
+        update["revisions"] = k
+        # same budget test as route_after_verify: past it, the path is delivered as-is
+        _progress("verify", f"revision {k} requested" if k <= get_settings().max_revision_loops
+                  else "not passed; revision budget used, delivering best-effort path")
     return update
 
 
@@ -117,10 +133,21 @@ def build_graph():
     return g.compile()
 
 
-def run_advisor(request: AdviseRequest) -> AdvisorResult:
-    final = build_graph().invoke({"request": request, "revisions": 0, "notes": []})
+def stream_advisor(request: AdviseRequest,
+                   on_event: Callable[[str, str], None]) -> AdvisorResult:
+    """Run the graph, reporting on_event(node, "done") per node update and
+    on_event(stage, msg) per custom progress message, in the order they happen."""
+    final: dict = {"request": request, "revisions": 0, "notes": []}
+    for mode, chunk in build_graph().stream(final.copy(), stream_mode=["updates", "custom"]):
+        if mode == "custom":
+            on_event(chunk["stage"], chunk["msg"])
+            continue
+        for node, update in chunk.items():
+            for key, value in (update or {}).items():  # mirror the state reducers
+                final[key] = final[key] + value if key == "notes" else value
+            on_event(node, "done")
     critique: FGCRCritique | None = final.get("critique")
-    notes = list(final.get("notes", []))
+    notes = list(final["notes"])
     if critique and not critique.passed:
         notes.append("Verifier did not fully pass this path within the revision "
                      "budget — issues are listed in the critique.")
@@ -134,3 +161,8 @@ def run_advisor(request: AdviseRequest) -> AdvisorResult:
         revisions_used=final.get("revisions", 0),
         notes=notes,
     )
+
+
+def run_advisor(request: AdviseRequest) -> AdvisorResult:
+    """Synchronous wrapper kept for eval scripts."""
+    return stream_advisor(request, lambda *_: None)

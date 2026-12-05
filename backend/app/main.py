@@ -14,8 +14,7 @@ from sqlalchemy.orm import Session
 import io
 
 from .config import get_settings
-from .core.graph import run_advisor
-from .core import llm, versions
+from .core import jobs, llm, versions
 from .core.llm import chat_text, ollama_status
 from .core.vectorstore import repo_collection, reset_repo_collection, warm_up
 from .providers import get_job_provider, github, leetcode
@@ -23,7 +22,7 @@ from .db import database, models, crud, auth
 from .db.database import engine, run_migrations
 from pydantic import BaseModel, ValidationError
 
-from .schemas import AdviseRequest, AdvisorResult, UserCreate, Token, RepoChatRequest, RepoChatResponse, JobRecommendation, InterviewTips, LeetcodeSummary
+from .schemas import AdviseJobView, AdviseRequest, UserCreate, Token, RepoChatRequest, RepoChatResponse, JobRecommendation, InterviewTips, LeetcodeSummary
 
 # GitHub's own username/repo-name constraints, applied to path params before
 # they reach Chroma collection naming or an outbound GitHub URL.
@@ -48,10 +47,12 @@ async def lifespan(app: FastAPI):
     t2 = time.perf_counter()
     versions.taxonomy_version()
     t3 = time.perf_counter()
-    # Task 8: jobs.fail_interrupted(db)
+    with database.SessionLocal() as db:
+        interrupted = jobs.fail_interrupted(db)
     threading.Thread(target=llm.preload, daemon=True).start()
-    log.info("startup: db %.2fs, vector store %.2fs %s, taxonomy hash %.2fs; model preload started",
-             t1 - t0, t2 - t1, app.state.collection_counts, t3 - t2)
+    log.info("startup: db %.2fs, vector store %.2fs %s, taxonomy hash %.2fs; model preload started; "
+             "%d interrupted analysis jobs marked failed",
+             t1 - t0, t2 - t1, app.state.collection_counts, t3 - t2, interrupted)
     yield
 
 
@@ -89,51 +90,6 @@ def health():
 @app.get("/api/roles")
 def roles():
     return {"roles": get_job_provider().available_roles()}
-
-
-@app.post("/api/advise", response_model=AdvisorResult)
-def advise(request: AdviseRequest, token: str = Depends(OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)), db: Session = Depends(get_db)):
-    if not request.resume_text.strip():
-        raise HTTPException(422, "resume_text must not be empty")
-    if not request.target_role.strip():
-        raise HTTPException(422, "target_role must not be empty")
-    try:
-        result = run_advisor(request)
-        if token and result.path:
-            user = get_current_user(token, db)
-            journey = crud.create_learning_journey(
-                db, user.id, result.path.target_role,
-                gap_report_json=result.gap_report.model_dump_json(),
-                hours_per_week=request.hours_per_week)
-            crud.create_path_steps(db, journey.id, result.path.steps)
-            from .agents.competency_agent import (
-                assess_competency, explain_competencies, signals_str)
-            leetcode_snapshot = crud.get_leetcode_snapshot(user)
-            rows = []
-            rationale_items = []
-            for skill in result.profile.skills:
-                lc_depth = leetcode.depth_for_skill(skill.skill_id, leetcode_snapshot)
-                depth_score, rationale = assess_competency(
-                    skill.name, skill.depth_score, None, None, False, leetcode_depth=lc_depth)
-                rows.append({
-                    "user_id": user.id, "skill_id": skill.skill_id,
-                    "depth_score": depth_score, "quiz_score": None,
-                    "confidence_rating": None, "has_github_evidence": False,
-                    "leetcode_depth": lc_depth, "rationale": rationale,
-                })
-                if lc_depth is not None:  # no-signal skills keep the resume template
-                    rationale_items.append({
-                        "skill_id": skill.skill_id, "skill_name": skill.name,
-                        "depth": depth_score,
-                        "signals": signals_str(skill.depth_score, None, None, False, lc_depth)})
-            texts = explain_competencies(rationale_items)
-            for r in rows:
-                if r["skill_id"] in texts:
-                    r["rationale"] = texts[r["skill_id"]]
-            crud.create_competency_history_batch(db, rows)
-        return result
-    except ValueError as e:  # e.g. unknown role
-        raise HTTPException(400, str(e))
 
 
 @app.post("/api/extract_pdf")
@@ -197,6 +153,41 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if user is None:
         raise credentials_exception
     return user
+
+
+@app.post("/api/advise", response_model=AdviseJobView)
+def advise(request: AdviseRequest, db: Session = Depends(get_db),
+           current_user: models.User = Depends(get_current_user)):
+    """Starts (or reuses) a background analysis job; poll GET /api/advise/jobs/{job_id}."""
+    if not request.resume_text.strip():
+        raise HTTPException(422, "resume_text must not be empty")
+    roles = get_job_provider().available_roles()
+    if request.target_role not in roles:
+        raise HTTPException(422, f"Unknown role '{request.target_role}'. Available roles: {roles}")
+    job, cached = jobs.create_or_reuse(db, current_user.id, request)
+    return jobs.to_view(job, cached)
+
+
+@app.get("/api/advise/jobs/{job_id}", response_model=AdviseJobView)
+def get_advise_job(job_id: str, db: Session = Depends(get_db),
+                   current_user: models.User = Depends(get_current_user)):
+    # a fresh per-request session, so the worker's committed events are visible
+    job = db.get(models.AdviseJob, job_id)
+    if not job or job.user_id != current_user.id:
+        raise HTTPException(404, "Job not found")
+    return jobs.to_view(job)
+
+
+def _journey_or_latest(db: Session, user: models.User, journey_id: int | None):
+    """The given journey (404 unless it is the user's own), else the most recent one."""
+    if journey_id is None:
+        return crud.get_most_recent_journey(db, user.id)
+    journey = db.query(models.LearningJourney).filter(
+        models.LearningJourney.id == journey_id,
+        models.LearningJourney.user_id == user.id).first()
+    if not journey:
+        raise HTTPException(404, "Journey not found")
+    return journey
 
 
 def _get_owned_step(db: Session, step_id: int, current_user: models.User) -> models.PathStep:
@@ -325,10 +316,10 @@ _LEVEL_TO_DEPTH = {"none": 1, "beginner": 2, "intermediate": 5, "advanced": 9}
 
 
 @app.get("/api/jobs/recommendations", response_model=list[JobRecommendation])
-def get_job_recommendations(db: Session = Depends(get_db),
+def get_job_recommendations(journey_id: int | None = None, db: Session = Depends(get_db),
                             current_user: models.User = Depends(get_current_user)):
     from .agents.job_matcher import recommend_jobs
-    journey = crud.get_most_recent_journey(db, current_user.id)
+    journey = _journey_or_latest(db, current_user, journey_id)
     if not journey:
         raise HTTPException(404, "Generate a learning path first to get job recommendations.")
     return recommend_jobs(db, current_user.id, journey)
@@ -352,10 +343,10 @@ def _interview_focus_topics(gap_report_json: str | None, snapshot: dict | None, 
 
 
 @app.get("/api/interview-tips", response_model=InterviewTips)
-def get_interview_tips(db: Session = Depends(get_db),
+def get_interview_tips(journey_id: int | None = None, db: Session = Depends(get_db),
                        current_user: models.User = Depends(get_current_user)):
     from .agents.interview_agent import generate_interview_tips
-    journey = crud.get_most_recent_journey(db, current_user.id)
+    journey = _journey_or_latest(db, current_user, journey_id)
     if not journey:
         raise HTTPException(404, "Generate a learning path first to get interview tips.")
     focus_topics = _interview_focus_topics(journey.gap_report_json,

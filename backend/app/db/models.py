@@ -70,6 +70,23 @@ class CompetencyHistory(Base):
     rationale = Column(String)
     recorded_at = Column(DateTime, default=datetime.datetime.utcnow)
 
+class AdviseJob(Base):
+    """One /api/advise run (spec §3.4); also the result cache, keyed by input_hash."""
+    __tablename__ = "advise_jobs"
+    id = Column(String, primary_key=True)  # uuid4 hex
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    status = Column(String, default="queued")  # queued, running, done, failed
+    input_hash = Column(String, index=True)
+    request_json = Column(Text)
+    events_json = Column(Text, default="[]")  # [{t, stage, msg}]
+    result_json = Column(Text, nullable=True)  # full AdvisorResult
+    journey_id = Column(Integer, ForeignKey("journeys.id"), nullable=True)
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    finished_at = Column(DateTime, nullable=True)
+    versions_json = Column(Text)  # {model, prompt, taxonomy, snapshot}
+
+
 class AnalyzedRepo(Base):
     __tablename__ = "analyzed_repos"
     id = Column(Integer, primary_key=True, index=True)

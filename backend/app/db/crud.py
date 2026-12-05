@@ -43,31 +43,71 @@ def create_path_step(db: Session, step_data: dict):
     db.refresh(db_step)
     return db_step
 
+def _step_fields(s, order: int) -> dict:
+    """Content columns for a PathStep row from a planner schema step (shared by create and replan)."""
+    return dict(
+        order=order,
+        skill_id=s.skill_id,
+        skill_name=s.skill_name,
+        objective=s.objective,
+        milestone=s.milestone,
+        estimated_weeks=s.estimated_weeks,
+        resources_json=json.dumps([r.model_dump() for r in s.resources]),
+        subtopics_json=json.dumps([t.model_dump() for t in s.subtopics]),
+        roadmap_url=s.roadmap_url,
+    )
+
+
 def create_path_steps(db: Session, journey_id: int, steps: list, order_offset: int = 0,
                       commit: bool = True):
     """order_offset lets recalculation append after already-kept completed
     steps instead of renumbering from 1; normal path creation leaves it 0."""
-    import json
     db_steps = []
     # order is derived from list position, not s.order — safe because build_path always emits steps in final order
     for i, s in enumerate(steps):
-        db_step = models.PathStep(
-            journey_id=journey_id,
-            order=order_offset + i + 1,
-            skill_id=s.skill_id,
-            skill_name=s.skill_name,
-            objective=s.objective,
-            milestone=s.milestone,
-            estimated_weeks=s.estimated_weeks,
-            resources_json=json.dumps([r.model_dump() for r in s.resources]),
-            subtopics_json=json.dumps([t.model_dump() for t in s.subtopics]),
-            roadmap_url=s.roadmap_url,
-        )
+        db_step = models.PathStep(journey_id=journey_id, **_step_fields(s, order_offset + i + 1))
         db_steps.append(db_step)
         db.add(db_step)
     if commit:
         db.commit()
     return db_steps
+
+
+def apply_replan(db: Session, journey: models.LearningJourney, new_steps: list) -> None:
+    """Merge a fresh plan into the journey's steps in place (spec 3.6). Never commits.
+
+    Completed steps are untouched. Remaining steps are matched by skill_id: matched ones
+    take the new content and order but keep id/quiz_score/confidence/time; unmatched ones
+    are deleted; new skills are inserted pending. Open quizzes on matched steps are
+    dropped (their content changed); submitted quizzes stay."""
+    steps = db.query(models.PathStep).filter(models.PathStep.journey_id == journey.id).all()
+    completed = [s for s in steps if s.status == "completed"]
+    remaining = {s.skill_id: s for s in steps if s.status != "completed"}
+    skip = {s.skill_id for s in completed}
+    base = max((s.order for s in completed), default=0)
+
+    seen: set[str] = set()
+    plan = []
+    for s in new_steps:
+        if s.skill_id in skip or s.skill_id in seen:
+            continue
+        seen.add(s.skill_id)
+        plan.append(s)
+
+    unmatched = [st for sid, st in remaining.items() if sid not in seen]
+    delete_steps(db, unmatched)
+    for i, s in enumerate(plan):
+        fields = _step_fields(s, base + i + 1)
+        row = remaining.get(s.skill_id)
+        if row is None:
+            db.add(models.PathStep(journey_id=journey.id, **fields))
+            continue
+        for k, v in fields.items():
+            setattr(row, k, v)
+        if row.status == "struggling":
+            row.status = "in_progress"
+        db.query(models.Quiz).filter(models.Quiz.step_id == row.id,
+                                     models.Quiz.submitted_at.is_(None)).delete()
 
 
 # quiz_score >= 70 and confidence >= 3 -> completed; either signal below its

@@ -584,7 +584,8 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     profile = StudentProfile(hours_per_week=journey.hours_per_week,
                              target_role=journey.target_role, skills=skills)
 
-    from .agents.competency_agent import assess_competency, explain_competencies, signals_str
+    from .agents.competency_agent import (
+        RationaleItem, assess_competency, explain_competencies, signals_str)
     github_evidence = crud.get_github_evidence_by_skill(db, current_user.id)
     leetcode_snapshot = crud.get_leetcode_snapshot(current_user)
     recency_cutoff = datetime.utcnow() - timedelta(days=180)
@@ -600,7 +601,7 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     # recalculation is known to succeed (below the "no steps" guard) — a
     # history row must never describe a reassessment that never took effect.
     pending_history: list[dict] = []
-    rationale_items: list = []
+    rationale_items: list[RationaleItem] = []
 
     for s in profile.skills:
         if s.skill_id in remaining_skill_ids:
@@ -628,11 +629,6 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
                     "signals": signals_str(resume_prior, step.quiz_score,
                                            step.confidence_rating, has_github, lc_depth)})
 
-    texts = explain_competencies(rationale_items)
-    for row in pending_history:
-        if row["skill_id"] in texts:
-            row["rationale"] = texts[row["skill_id"]]
-
     path, _notes = build_path(profile, partial_gap_report, revision_request=revision_request)
     critique, _notes2 = verify_path(path, partial_gap_report, profile)
     if not critique.passed and critique.revision_request:
@@ -643,12 +639,19 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     if not path.steps:
         raise HTTPException(502, "Re-planning produced no steps; your path is unchanged")
 
-    crud.create_competency_history_batch(db, pending_history)
+    texts = explain_competencies(rationale_items)
+    for row in pending_history:
+        if row["skill_id"] in texts:
+            row["rationale"] = texts[row["skill_id"]]
 
-    for step in remaining:
-        crud.delete_steps(db, [step])  # also drops the step's quizzes
-    next_order_offset = max((s.order for s in completed), default=0)
-    crud.create_path_steps(db, journey_id, path.steps, order_offset=next_order_offset)
+    # One transaction: history rows and the in-place step merge commit together.
+    try:
+        crud.create_competency_history_batch(db, pending_history, commit=False)
+        crud.apply_replan(db, journey, path.steps)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
     return {"journey_id": journey_id, "regenerated_steps": len(path.steps),
            "kept_completed_steps": len(completed), "verified": critique.passed}

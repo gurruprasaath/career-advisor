@@ -11,7 +11,7 @@ import copy
 import json
 from collections import Counter
 
-from .common import RESULTS, configure, install_replay, read_jsonl
+from .common import MATRIX_JSONL, RESULTS, configure, install_replay, read_jsonl
 
 configure()
 install_replay()
@@ -66,7 +66,7 @@ def perturb(path, kind, top_id):
 def main() -> None:
     dim = {"prereq": "feasibility", "fake_res": "groundedness", "drop_top": "coverage", "weeks": "realism"}
     caught, total, clean_flagged, clean_total = Counter(), Counter(), 0, 0
-    for r in read_jsonl(RESULTS / "matrix_local.jsonl"):
+    for r in read_jsonl(MATRIX_JSONL):
         if r["condition"] != "full" or r.get("error"):
             continue
         d = json.loads((RESULTS / f"profile_{r['profile']}.json").read_text(encoding="utf-8"))
@@ -86,7 +86,7 @@ def main() -> None:
             caught[kind] += caps[dim[kind]] < 5.0
     res = {"clean_plans": clean_total, "clean_plans_flagged": clean_flagged,
            "injected": dict(total), "caught": {k: int(v) for k, v in caught.items()}}
-    (RESULTS / "fault_injection.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    (RESULTS / "fault_injection_v2.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     print(res)
 
 

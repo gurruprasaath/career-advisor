@@ -5,6 +5,9 @@ skills (same prompt, same inputs). We report the mean pairwise Jaccard similarit
 (1.0 = identical every time) and the overlap with the deterministic engine's top 5.
 The deterministic engine is also run three times to confirm it returns identical output.
 
+Note (v2): chat_json decodes at temperature 0, seed 42, schema-constrained, so the three repeats measure decoding
+determinism, not LLM variability. v1 numbers (Groq, temperature 0.2) are not comparable. The study is to be redesigned.
+
     .venv/Scripts/python -m eval.gap_stability
 """
 import itertools
@@ -84,7 +87,7 @@ def main() -> None:
         "llm_vs_deterministic_jaccard": round(statistics.mean(r["llm_vs_deterministic_jaccard"] for r in rows), 3),
         "llm_pairs_with_any_identical_triplet": sum(1 for r in rows if r["llm_mean_pairwise_jaccard"] == 1.0),
     }
-    (RESULTS / "gap_stability_local.json").write_text(json.dumps({"rows": rows, "summary": summary}, indent=1), encoding="utf-8")
+    (RESULTS / "gap_stability_v2.json").write_text(json.dumps({"rows": rows, "summary": summary}, indent=1), encoding="utf-8")
     print(summary)
 
 

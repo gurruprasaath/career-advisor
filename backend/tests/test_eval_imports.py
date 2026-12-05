@@ -41,3 +41,10 @@ def test_instrument_counts_chat_json_calls_per_agent(monkeypatch):
     C.drain_calls()
     assert planner.chat_json("p", Out) == Out(x=1)
     assert [c["agent"] for c in C.drain_calls()] == ["planner"]
+
+
+def test_v2_result_paths_do_not_point_at_v1_files():
+    from eval.common import MATRIX_ENV, MATRIX_JSONL, latency_paths
+    paths = [MATRIX_JSONL, MATRIX_ENV, *latency_paths(False), *latency_paths(True)]
+    assert all("v2" in p.name for p in paths)
+    assert not {p.name for p in paths} & {"matrix_local.jsonl", "latency_local.jsonl", "environment_local.json"}

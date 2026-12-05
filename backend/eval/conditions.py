@@ -2,6 +2,10 @@
 
 All system conditions call the real agents (planner, curator, verifier); the ablations only switch one
 component off, by replacing a single function for the duration of the run.
+
+v2 baseline protocol: single_prompt and no_retrieval call chat_json (temperature 0, seed 42, schema-constrained, one
+validation retry); single_prompt uses num_predict 4096. The schema fields have defaults, so a baseline may emit empty
+values instead of failing. v1 baselines used free-form JSON parsing, so the two are not directly comparable.
 """
 import json
 import time

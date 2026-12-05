@@ -84,7 +84,7 @@ def main() -> None:
                     vals.append(eligible_gaps(prof, demand, req, min_freq=mf, top_n=tn)[1])
             sens.append({"min_freq": mf, "top_n": tn, "median_gaps_held_out": statistics.median(vals)})
 
-    (RESULTS / "threshold_study.json").write_text(json.dumps({"rows": rows, "summary": summary, "sensitivity": sens}, indent=1),
+    (RESULTS / "threshold_study_v2.json").write_text(json.dumps({"rows": rows, "summary": summary, "sensitivity": sens}, indent=1),
                                                   encoding="utf-8")
     print(f"{'role':24s} {'split':9s} {'N':>3s} {'old gaps (med, min-max)':>26s} {'new gaps (med, min-max)':>26s}")
     for s in summary:

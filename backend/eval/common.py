@@ -31,6 +31,16 @@ TUNING_ROLES = {"Cybersecurity Analyst", "Data Engineer", "Full-Stack Developer"
 HELD_OUT_ROLES = {"Data Scientist", "ML Engineer", "DevOps Engineer"}
 
 
+# v2 runs write to their own files; the v1 (Groq-era) result files stay untouched for the paper's v1 figures.
+MATRIX_JSONL = RESULTS / "matrix_v2.jsonl"
+MATRIX_ENV = RESULTS / "environment_matrix_v2.json"
+
+
+def latency_paths(live: bool = False) -> tuple:
+    tag = "v2_live" if live else "v2"
+    return RESULTS / f"latency_{tag}.jsonl", RESULTS / f"environment_latency_{tag}.json"
+
+
 def slug(role: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", role.lower()).strip("-")
 

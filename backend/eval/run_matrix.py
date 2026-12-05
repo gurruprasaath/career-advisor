@@ -1,7 +1,7 @@
 """Run the evaluation matrix: conditions x (role, learner profile) pairs.
 
     .venv/Scripts/python -m eval.run_matrix --conditions full --pairs all
-Results are appended to eval/results/matrix_local.jsonl and the run can be resumed.
+Results are appended to eval/results/matrix_v2.jsonl and the run can be resumed.
 """
 import argparse
 import json
@@ -16,7 +16,7 @@ def main(argv=None) -> None:
     ap.add_argument("--limit", type=int, default=0, help="stop after N new records (smoke test)")
     args = ap.parse_args(argv)
 
-    from .common import RESULTS, ROLES, append_jsonl, configure, environment, install_replay, read_jsonl  # noqa: E402
+    from .common import MATRIX_ENV, MATRIX_JSONL, ROLES, append_jsonl, configure, environment, install_replay, read_jsonl  # noqa: E402
 
     configure()
     install_replay()
@@ -27,8 +27,8 @@ def main(argv=None) -> None:
     from .profiles import ABLATION_PAIRS, PROFILES  # noqa: E402
 
     C.instrument()
-    out = RESULTS / "matrix_local.jsonl"
-    (RESULTS / "environment_local.json").write_text(json.dumps(environment(), indent=1), encoding="utf-8")
+    out = MATRIX_JSONL
+    MATRIX_ENV.write_text(json.dumps(environment(), indent=1), encoding="utf-8")
 
     if args.pairs == "all":
         pairs = [(r, p) for r in ROLES for p in PROFILES]

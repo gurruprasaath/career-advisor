@@ -20,7 +20,7 @@ def main(argv=None) -> None:
     ap.add_argument("--profile", default="data_intermediate")
     args = ap.parse_args(argv)
 
-    from .common import RESULTS, append_jsonl, configure, environment, install_replay
+    from .common import append_jsonl, configure, environment, install_replay, latency_paths
 
     configure("jobspy" if args.live else "snapshot")
     if not args.live:
@@ -39,9 +39,8 @@ def main(argv=None) -> None:
     spec = PROFILES[args.profile]
     req = AdviseRequest(resume_text=spec["resume"], target_role=args.role,
                         hours_per_week=spec["hours_per_week"], education=spec["education"])
-    tag = f"local{'_live' if args.live else ''}"
-    out = RESULTS / f"latency_{tag}.jsonl"
-    (RESULTS / f"environment_latency_{tag}.json").write_text(json.dumps(environment(), indent=1), encoding="utf-8")
+    out, env_out = latency_paths(args.live)
+    env_out.write_text(json.dumps(environment(), indent=1), encoding="utf-8")
 
     for i in range(1, args.runs + 1):
         cold = i == 1

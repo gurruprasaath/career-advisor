@@ -647,11 +647,14 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     # One transaction: history rows and the in-place step merge commit together.
     try:
         crud.create_competency_history_batch(db, pending_history, commit=False)
-        crud.apply_replan(db, journey, path.steps)
+        merged = crud.apply_replan(db, journey, path.steps)
         db.commit()
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(502, "Re-planning produced no usable steps; your path is unchanged") from e
     except Exception:
         db.rollback()
         raise
 
-    return {"journey_id": journey_id, "regenerated_steps": len(path.steps),
+    return {"journey_id": journey_id, "regenerated_steps": merged,
            "kept_completed_steps": len(completed), "verified": critique.passed}

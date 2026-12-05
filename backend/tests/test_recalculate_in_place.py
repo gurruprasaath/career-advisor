@@ -182,3 +182,34 @@ def test_explain_not_called_when_replan_empty(monkeypatch):
         r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
     assert r.status_code == 502
     ex.assert_not_called()
+
+
+def test_duplicate_remaining_skill_rows_collapse_to_first():
+    db, user, j = _db()
+    first = _step(db, j, 1, "python", quiz_score=55)
+    dup = _step(db, j, 2, "python")
+    crud.apply_replan(db, j, [_new("python", "fresh")])
+    db.commit()
+    rows = db.query(models.PathStep).all()
+    assert [r.id for r in rows] == [first.id]
+    assert rows[0].objective == "fresh" and rows[0].quiz_score == 55
+    assert db.get(models.PathStep, dup.id) is None
+
+
+def test_all_skipped_plan_returns_502_and_leaves_steps_unchanged(monkeypatch):
+    client, Session, headers, jid, sid = _endpoint_setup(monkeypatch)
+    db = Session()
+    db.add(models.PathStep(journey_id=jid, order=2, skill_id="git", skill_name="Git",
+                           objective="old", milestone="m", status="completed"))
+    db.commit()
+    path = LearningPath(target_role="Backend Developer", steps=[_new("git"), _new("git")])
+    crit = FGCRCritique(feasibility=5, groundedness=5, coverage=5, realism=5, passed=True)
+    with patch("app.agents.planner_agent.build_path", return_value=(path, [])), \
+         patch("app.agents.verifier_agent.verify_path", return_value=(crit, [])), \
+         patch("app.agents.competency_agent.explain_competencies", return_value={}):
+        r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
+    assert r.status_code == 502
+    db = Session()
+    assert db.get(models.PathStep, sid).objective == "old"
+    assert db.query(models.PathStep).count() == 2
+    assert db.query(models.CompetencyHistory).count() == 0

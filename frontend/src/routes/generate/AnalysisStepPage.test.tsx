@@ -103,12 +103,14 @@ describe('AnalysisStepPage', () => {
     expect(posts()).toBe(1)
   })
 
-  it('returns to the role step with the server error when failed', async () => {
+  it('returns to the role step with the server error when failed and clears jobId', async () => {
+    saveWizardState({ jobId: 'j1' })
     stubFetch(job({}))
     getResponses = [job({ status: 'failed', error: 'advisor exploded' })]
     renderPage('/generate/analysis?job=j1')
 
     await waitFor(() => expect(screen.getByText('Role Step')).toBeInTheDocument())
+    expect(loadWizardState().jobId).toBeUndefined()
   })
 
   it('returns to the role step with the error when the POST fails', async () => {

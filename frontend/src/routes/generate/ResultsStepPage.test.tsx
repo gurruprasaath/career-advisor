@@ -15,6 +15,7 @@ function renderPage(entry = '/generate/results') {
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/generate" element={<p>Generate Home</p>} />
+          <Route path="/generate/role" element={<p>Role Step</p>} />
           <Route path="/generate/profile" element={<p>Profile Step</p>} />
           <Route path="/generate/results" element={<ResultsStepPage />} />
         </Routes>
@@ -30,6 +31,12 @@ describe('ResultsStepPage', () => {
     fetchMock.mockReset()
     const ok = (b: unknown) => Promise.resolve({ ok: true, status: 200, json: async () => b } as Response)
     fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith('/api/advise/jobs/missing')) {
+        return Promise.resolve({ ok: false, status: 404, statusText: 'Not Found', json: async () => ({ detail: 'nope' }) } as Response)
+      }
+      if (url.startsWith('/api/advise/jobs/failed')) {
+        return ok({ job_id: 'failed', status: 'failed', cached: false, events: [], result: null, error: 'boom', journey_id: null })
+      }
       if (url.startsWith('/api/advise/jobs/')) {
         return ok({
           job_id: 'j1', status: 'done', cached: false, events: [],
@@ -48,6 +55,20 @@ describe('ResultsStepPage', () => {
   it('redirects to /generate when there is no job id', async () => {
     renderPage()
     await waitFor(() => expect(screen.getByText('Generate Home')).toBeInTheDocument())
+  })
+
+  it('redirects a failed job to the role step and clears the job id', async () => {
+    saveWizardState({ jobId: 'failed' })
+    renderPage('/generate/results?job=failed')
+    await waitFor(() => expect(screen.getByText('Role Step')).toBeInTheDocument())
+    expect(loadWizardState().jobId).toBeUndefined()
+  })
+
+  it('redirects a 404 job to /generate and clears the job id', async () => {
+    saveWizardState({ jobId: 'missing' })
+    renderPage('/generate/results?job=missing')
+    await waitFor(() => expect(screen.getByText('Generate Home')).toBeInTheDocument())
+    expect(loadWizardState().jobId).toBeUndefined()
   })
 
   it('loads by ?job= and passes journey_id to jobs and tips', async () => {

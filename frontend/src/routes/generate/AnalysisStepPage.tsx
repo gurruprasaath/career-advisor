@@ -15,7 +15,10 @@ export default function AnalysisStepPage() {
   const { profileInput, role } = loadWizardState()
   const { data: job, error } = useAdviseJob(jobId)
 
-  const fail = (message: string) => navigate('/generate/role', { state: { error: message } })
+  const fail = (message: string) => {
+    saveWizardState({ jobId: undefined }) // a stale id must not resume into a dead job
+    navigate('/generate/role', { replace: true, state: { error: message } })
+  }
 
   useEffect(() => {
     if (jobId) return
@@ -36,7 +39,7 @@ export default function AnalysisStepPage() {
   }, [jobId])
 
   useEffect(() => {
-    if (job?.status === 'done') navigate(`/generate/results?job=${job.job_id}`)
+    if (job?.status === 'done') navigate(`/generate/results?job=${job.job_id}`, { replace: true })
     else if (job?.status === 'failed') fail(job.error ?? 'Analysis failed')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job?.status])

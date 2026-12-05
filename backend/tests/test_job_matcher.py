@@ -110,9 +110,11 @@ def test_recommend_jobs_handles_a_user_with_no_competency_history_yet():
 
 
 def test_get_job_provider_returns_jobspy_provider_when_configured():
+    get_job_provider.cache_clear()
     with patch("app.providers.get_settings") as mock_settings:
         mock_settings.return_value.job_provider = "jobspy"
         provider = get_job_provider()
+    get_job_provider.cache_clear()
 
     from app.providers.jobspy_provider import JobSpyProvider
     assert isinstance(provider, JobSpyProvider)

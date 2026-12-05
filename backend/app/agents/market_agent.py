@@ -16,6 +16,7 @@ from ..core.taxonomy import load_taxonomy
 from ..providers import get_job_provider
 from ..providers.base import Posting
 from ..providers.sample import SampleJobProvider
+from ..providers.snapshot import SnapshotJobProvider
 from ..schemas import MASTERY_SCORE, MarketDemandProfile, SkillDemand
 
 log = logging.getLogger(__name__)
@@ -95,7 +96,11 @@ def analyse_market(target_role: str, limit: int = 50
         for sid, votes in level_votes.items()
     }
 
-    demand = MarketDemandProfile(target_role=target_role,
-                                 postings_analysed=n, skills=skills)
+    if isinstance(provider, SnapshotJobProvider):
+        source, as_of = "snapshot", provider.as_of(target_role)
+    else:
+        source, as_of = type(provider).__name__.removesuffix("JobProvider").lower(), None
+    demand = MarketDemandProfile(target_role=target_role, postings_analysed=n,
+                                 skills=skills, source=source, as_of=as_of)
     log.info("market: %d postings, %d distinct skills for %s", n, len(skills), target_role)
     return demand, required_levels, notes

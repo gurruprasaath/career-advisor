@@ -58,6 +58,8 @@ class MarketDemandProfile(BaseModel):
     target_role: str
     postings_analysed: int
     skills: list[SkillDemand] = []
+    source: str = "unknown"
+    as_of: str | None = None
 
 
 class SkillGap(BaseModel):

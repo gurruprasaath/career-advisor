@@ -1,7 +1,7 @@
 """Shared helpers for the evaluation harness.
 
 Run every script from the backend/ directory with the project's virtual environment, e.g.
-    .venv\\Scripts\\python.exe -m eval.snapshot
+    .venv\\Scripts\\python.exe -m scripts.refresh_snapshot
 """
 import json
 import os
@@ -18,9 +18,9 @@ if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
 DATA = EVAL_DIR / "data"
-POSTINGS = DATA / "postings"
+POSTINGS = BACKEND / "app" / "data" / "postings"  # frozen snapshot (read by the app too)
 RESULTS = EVAL_DIR / "results"
-for _d in (DATA, POSTINGS, RESULTS):
+for _d in (DATA, RESULTS):
     _d.mkdir(exist_ok=True)
 
 # The six roles the JobSpy provider serves. The gap-threshold rule was tuned on the first three
@@ -57,21 +57,14 @@ def load_snapshot(role: str) -> list:
     return json.loads(snapshot_path(role).read_text(encoding="utf-8"))["postings"]
 
 
-class ReplayProvider:
-    """Serves the frozen postings, so every condition sees exactly the same market."""
-
-    def fetch(self, role: str, limit: int = 50) -> list:
-        return load_snapshot(role)[:limit] if limit else load_snapshot(role)
-
-    def available_roles(self) -> list:
-        return list(ROLES)
-
-
 def install_replay() -> None:
+    from app.config import get_settings
+    from app.providers.snapshot import SnapshotJobProvider
     import app.agents.job_matcher as jm
     import app.agents.market_agent as ma
-    ma.get_job_provider = lambda: ReplayProvider()
-    jm.get_job_provider = lambda: ReplayProvider()
+    provider = SnapshotJobProvider(get_settings().snapshot_dir)
+    ma.get_job_provider = lambda: provider
+    jm.get_job_provider = lambda: provider
 
 
 def environment() -> dict:

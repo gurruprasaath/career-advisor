@@ -81,21 +81,6 @@ def skills_collection():
 
 
 @lru_cache
-def postings_collection():
-    """Job postings for RAG retrieval by the Market Demand Agent."""
-    col = get_client().get_or_create_collection("postings")
-    postings = _load("jobs_sample.json")["postings"]
-    _rebuild(
-        col,
-        ids=[p["id"] for p in postings],
-        documents=[f"{p['title']} at {p['company']}, {p['location']}.\n{p['description']}"
-                   for p in postings],
-        metadatas=[{"role": p["role"], "company": p["company"]} for p in postings],
-    )
-    return col
-
-
-@lru_cache
 def courses_collection():
     """Course catalog, retrievable by skill for the Curriculum Planner."""
     col = get_client().get_or_create_collection("courses")
@@ -166,6 +151,5 @@ def warm_up() -> dict[str, int]:
     """Build all collections eagerly (called on app startup)."""
     return {
         "skills": skills_collection().count(),
-        "postings": postings_collection().count(),
         "courses": courses_collection().count(),
     }

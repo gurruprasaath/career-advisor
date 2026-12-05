@@ -10,19 +10,14 @@ even generically, unlike a personalized resume critique).
 """
 import logging
 
-from ..config import get_settings
-from ..core.llm import extract_json, get_llm, invoke_llm
+from ..core.llm import chat_json
+from ..llm_schemas import InterviewTipsDraft
 from ..schemas import InterviewTips
 
 log = logging.getLogger(__name__)
 
 TIPS_PROMPT = """You are a career coach preparing a candidate for a "{role}" interview.
 Their current focus areas (skills they're learning or missing) are: {topics}.
-
-Return ONLY JSON:
-{{"focus_topics": ["...", "..."],
-  "common_questions": ["...", "...", "..."],
-  "advice": "one short paragraph of practical interview prep advice"}}
 """
 
 
@@ -42,16 +37,10 @@ def generate_interview_tips(role: str, focus_topics: list[str]) -> tuple[Intervi
     notes: list[str] = []
     fallback = _fallback_tips(role, focus_topics)
     try:
-        llm = get_llm(get_settings().fast_model)
-        response = invoke_llm(llm, TIPS_PROMPT.format(role=role, topics=", ".join(focus_topics) or role))
-        data = extract_json(response.content)
-        if isinstance(data, dict) and data.get("common_questions") and data.get("advice"):
-            return InterviewTips(
-                role=role,
-                focus_topics=[str(t) for t in data.get("focus_topics", focus_topics)],
-                common_questions=[str(q) for q in data["common_questions"]],
-                advice=str(data["advice"]),
-            ), notes
+        data = chat_json(TIPS_PROMPT.format(role=role, topics=", ".join(focus_topics) or role), InterviewTipsDraft)
+        if data.common_questions and data.advice:
+            return InterviewTips(role=role, focus_topics=data.focus_topics,
+                                 common_questions=data.common_questions, advice=data.advice), notes
         notes.append("Interview tips agent returned invalid format; showing generic tips.")
     except Exception as e:
         log.warning("interview tips LLM failed: %s", e)

@@ -16,7 +16,8 @@ import logging
 from urllib.parse import urlparse
 
 from ..config import get_settings
-from ..core.llm import LLMUnavailable, extract_json, get_llm, invoke_llm
+from ..core.llm import LLMUnavailable, chat_json
+from ..llm_schemas import Critique
 from ..core.taxonomy import load_taxonomy, subtopics_for
 from ..core.vectorstore import courses_collection, with_fresh
 from ..schemas import FGCRCritique, GapReport, LearningPath, StudentProfile
@@ -38,10 +39,6 @@ Top gaps (priority order): {gaps}
 
 Path:
 {path_json}
-
-Return ONLY JSON:
-{{"feasibility": <1-5>, "groundedness": <1-5>, "coverage": <1-5>, "realism": <1-5>,
-  "issues": ["..."], "revision_request": "<specific fix instructions, or empty string if acceptable>"}}
 """
 
 
@@ -111,22 +108,16 @@ def verify_path(path: LearningPath, gap_report: GapReport,
     llm_issues: list[str] = []
     revision_request = ""
     try:
-        llm = get_llm(get_settings().planner_model)
-        response = invoke_llm(llm, CRITIQUE_PROMPT.format(
+        data = chat_json(CRITIQUE_PROMPT.format(
             role=path.target_role, hours=profile.hours_per_week,
             gaps=", ".join(f"{g.name} (p={g.priority})" for g in gap_report.gaps[:COVERAGE_TOP_N]),
             path_json=path.model_dump_json(indent=1),
-        ))
-        data = extract_json(response.content)
+        ), Critique)
         for dim in scores:
-            try:
-                llm_score = float(data.get(dim, scores[dim]))
-            except (TypeError, ValueError):
-                llm_score = scores[dim]
             # deterministic failures cap the LLM's opinion
-            scores[dim] = min(max(1.0, llm_score), caps[dim])
-        llm_issues = [str(i) for i in data.get("issues", [])][:6]
-        revision_request = str(data.get("revision_request", ""))
+            scores[dim] = min(getattr(data, dim), caps[dim])
+        llm_issues = data.issues[:6]
+        revision_request = data.revision_request
     except LLMUnavailable as e:
         notes.append(f"Verifier ran WITHOUT the LLM (rule checks only): {e}")
     except Exception as e:

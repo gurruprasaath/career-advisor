@@ -10,8 +10,8 @@ for known skill names/aliases (level defaults to "beginner").
 import logging
 import re
 
-from ..config import get_settings
-from ..core.llm import LLMUnavailable, extract_json, get_llm, invoke_llm
+from ..core.llm import LLMUnavailable, chat_json
+from ..llm_schemas import ProfileExtraction
 from ..core.taxonomy import load_taxonomy, match_mention
 from ..schemas import MASTERY_SCORE, StudentProfile, StudentSkill
 
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 EXTRACT_PROMPT = """You are a career profiling assistant. Extract technical and professional skills from the student's text below.
 
-Return ONLY a JSON array. Each element:
+Each skill has:
 {{"mention": "<one single skill or technology name, e.g. \\"React\\" or \\"Python\\">",
   "level": "beginner" | "intermediate" | "advanced",
   "depth_score": <int 1-10>,
@@ -31,29 +31,14 @@ Rules:
 - Infer level conservatively from context: coursework/tutorials = beginner; projects = intermediate; internships/production work or multiple substantial projects = advanced.
 - Include soft/professional skills only when clearly evidenced.
 
-Example:
-Text: "Built a chat app with React and Node.js during an internship."
-Output: [{{"mention": "React", "level": "advanced", "depth_score": 7, "evidence": "Built a chat app with React ... during an internship"}}, {{"mention": "Node.js", "level": "advanced", "depth_score": 7, "evidence": "Built a chat app with ... Node.js during an internship"}}]
-
 Student text:
 \"\"\"{text}\"\"\"
 """
 
 
 def _extract_with_llm(text: str) -> list[dict]:
-    # Plain prompted JSON, not with_structured_output: Groq's gpt-oss models
-    # intermittently 400 on forced tool-choice ("did not call a tool"), while
-    # every other agent in this codebase uses this same prompt+extract_json
-    # pattern reliably.
-    llm = get_llm(get_settings().fast_model)
-    response = invoke_llm(llm, EXTRACT_PROMPT.format(text=text))
-    data = extract_json(response.content)
-    if isinstance(data, dict):
-        for v in data.values():
-            if isinstance(v, list):
-                return v
-        return []
-    return data if isinstance(data, list) else []
+    result = chat_json(EXTRACT_PROMPT.format(text=text), ProfileExtraction)
+    return [sk.model_dump() for sk in result.skills]
 
 
 # terms too ambiguous to scan for in free-flowing text ("go far", "James R.")

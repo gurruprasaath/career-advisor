@@ -8,22 +8,15 @@ small-model failure mode distinct from the LLM being unreachable. An empty
 LLM result was being treated as "this student has no skills" instead of
 triggering the same deterministic safety net.
 """
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from app.agents.profile_agent import build_profile
-
-
-def _mock_llm_response(content):
-    resp = MagicMock()
-    resp.content = content
-    return resp
+from app.llm_schemas import ExtractedSkill, ProfileExtraction
 
 
 def test_falls_back_to_keyword_scan_when_llm_extracts_nothing():
     text = "final year student looking for devops job, know some linux and cloud stuff"
-    with patch("app.agents.profile_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.profile_agent.invoke_llm") as mock_invoke:
-        mock_invoke.return_value = _mock_llm_response("[]")
+    with patch("app.agents.profile_agent.chat_json", return_value=ProfileExtraction(skills=[])):
         profile, notes = build_profile(text, "DevOps Engineer")
 
     assert [s.name for s in profile.skills] == ["Linux Administration"]
@@ -35,9 +28,7 @@ def test_no_fallback_note_when_llm_and_keyword_scan_both_find_nothing():
     # keyword scan correctly finds nothing too. No confusing "used a
     # keyword scan instead" note when the fallback itself found nothing.
     text = "Aspiring DevOps Engineer with a passion for automation and cloud infrastructure."
-    with patch("app.agents.profile_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.profile_agent.invoke_llm") as mock_invoke:
-        mock_invoke.return_value = _mock_llm_response("[]")
+    with patch("app.agents.profile_agent.chat_json", return_value=ProfileExtraction(skills=[])):
         profile, notes = build_profile(text, "DevOps Engineer")
 
     assert profile.skills == []
@@ -46,12 +37,9 @@ def test_no_fallback_note_when_llm_and_keyword_scan_both_find_nothing():
 
 def test_llm_result_used_as_is_when_it_finds_skills():
     text = "I have experience with Linux, Docker, and AWS from my college projects."
-    fake_json = """[{"mention": "Linux", "level": "intermediate", "depth_score": 5, "evidence": "e"},
-                    {"mention": "Docker", "level": "intermediate", "depth_score": 5, "evidence": "e"},
-                    {"mention": "AWS", "level": "intermediate", "depth_score": 5, "evidence": "e"}]"""
-    with patch("app.agents.profile_agent.get_llm") as mock_get_llm, \
-         patch("app.agents.profile_agent.invoke_llm") as mock_invoke:
-        mock_invoke.return_value = _mock_llm_response(fake_json)
+    skills = [ExtractedSkill(mention=m, level="intermediate", depth_score=5, evidence="e")
+              for m in ("Linux", "Docker", "AWS")]
+    with patch("app.agents.profile_agent.chat_json", return_value=ProfileExtraction(skills=skills)):
         profile, notes = build_profile(text, "DevOps Engineer")
 
     assert {s.name for s in profile.skills} == {"Linux Administration", "Docker & Containers", "AWS"}

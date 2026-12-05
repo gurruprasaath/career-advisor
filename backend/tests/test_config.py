@@ -20,3 +20,12 @@ def test_db_url_is_absolute():
     from app.db.database import SQLALCHEMY_DATABASE_URL
     assert SQLALCHEMY_DATABASE_URL.endswith("backend/advisor.db")
     assert not SQLALCHEMY_DATABASE_URL.startswith("sqlite:///./")
+
+
+def test_env_example_loads_cleanly(monkeypatch):
+    from app.config import BACKEND_DIR
+    for k in ("PORT", "SNAPSHOT_DIR"):
+        monkeypatch.delenv(k, raising=False)
+    s = Settings(_env_file=BACKEND_DIR / ".env.example")
+    assert s.snapshot_dir == BACKEND_DIR / "app" / "data" / "postings"
+    assert s.port == 8701

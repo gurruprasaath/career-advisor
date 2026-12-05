@@ -47,6 +47,19 @@ class PathStep(Base):
     journey = relationship("LearningJourney", back_populates="steps")
 
 
+class Quiz(Base):
+    """A generated quiz for one path step (spec §3.6); questions_json includes the answers."""
+    __tablename__ = "quizzes"
+    id = Column(Integer, primary_key=True, index=True)
+    step_id = Column(Integer, ForeignKey("path_steps.id"), index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    questions_json = Column(Text)  # [{question, options, correct_index}]
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    submitted_at = Column(DateTime, nullable=True)
+    score = Column(Integer, nullable=True)
+    prompt_version = Column(String)
+
+
 class GithubEvidence(Base):
     __tablename__ = "github_evidence"
     id = Column(Integer, primary_key=True, index=True)

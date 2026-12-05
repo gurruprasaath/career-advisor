@@ -198,3 +198,22 @@ class Token(BaseModel):
     access_token: str
     token_type: str
 
+
+
+class ProgressUpdate(BaseModel):
+    confidence_rating: int | None = None
+    minutes_delta: int = Field(0, ge=0, le=1440)
+
+
+class QuizQuestionView(BaseModel):
+    question: str
+    options: list[str]
+
+
+class QuizView(BaseModel):
+    quiz_id: int
+    questions: list[QuizQuestionView]  # never includes correct_index
+
+
+class QuizSubmit(BaseModel):
+    answers: list[int]

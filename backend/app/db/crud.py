@@ -84,7 +84,13 @@ def record_step_progress(db: Session, step_id: int, *, quiz_score: int | None = 
     if confidence_rating is not None:
         step.confidence_rating = confidence_rating
     step.time_spent_minutes = (step.time_spent_minutes or 0) + minutes_delta
+    _derive_status(step)
+    db.commit()
+    db.refresh(step)
+    return step
 
+
+def _derive_status(step: models.PathStep) -> None:
     if step.quiz_score is not None and step.confidence_rating is not None:
         if step.quiz_score >= 70 and step.confidence_rating >= 3:
             step.status = "completed"
@@ -99,9 +105,51 @@ def record_step_progress(db: Session, step_id: int, *, quiz_score: int | None = 
     elif step.time_spent_minutes > 0 or step.quiz_score is not None or step.confidence_rating is not None:
         step.status = "in_progress"
 
+
+class QuizAlreadySubmitted(Exception):
+    pass
+
+
+def get_open_quiz(db: Session, step_id: int, user_id: int):
+    return (db.query(models.Quiz)
+            .filter(models.Quiz.step_id == step_id, models.Quiz.user_id == user_id,
+                    models.Quiz.submitted_at.is_(None))
+            .order_by(models.Quiz.id.desc()).first())
+
+
+def create_quiz(db: Session, step_id: int, user_id: int, questions: list[dict],
+                prompt_version: str) -> models.Quiz:
+    quiz = models.Quiz(step_id=step_id, user_id=user_id, questions_json=json.dumps(questions),
+                       prompt_version=prompt_version)
+    db.add(quiz)
     db.commit()
-    db.refresh(step)
-    return step
+    db.refresh(quiz)
+    return quiz
+
+
+def submit_quiz(db: Session, quiz: models.Quiz, answers: list[int]) -> int:
+    """Score server-side; one commit writes quiz.score, submitted_at, step.quiz_score and status.
+    An answer index outside its question's options counts as wrong."""
+    if quiz.submitted_at is not None:
+        raise QuizAlreadySubmitted()
+    questions = json.loads(quiz.questions_json)
+    correct = sum(1 for q, a in zip(questions, answers)
+                  if 0 <= a < len(q["options"]) and a == q["correct_index"])
+    score = round(correct / len(questions) * 100)
+    quiz.score = score
+    quiz.submitted_at = datetime.datetime.utcnow()
+    step = db.get(models.PathStep, quiz.step_id)
+    step.quiz_score = score
+    _derive_status(step)
+    db.commit()
+    return score
+
+
+def delete_steps(db: Session, steps: list) -> None:
+    """Delete steps and their quizzes (no commit)."""
+    for step in steps:
+        db.query(models.Quiz).filter(models.Quiz.step_id == step.id).delete()
+        db.delete(step)
 
 
 def replace_github_evidence(db: Session, user_id: int, evidence_rows: list[dict]) -> None:

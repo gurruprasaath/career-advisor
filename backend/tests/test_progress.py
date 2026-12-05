@@ -114,19 +114,10 @@ def test_confidence_rating_out_of_range_rejected():
         _validate_progress_update(ProgressUpdate(confidence_rating=6))
 
 
-def test_quiz_score_out_of_range_rejected():
-    import pytest
-    from fastapi import HTTPException
-    from app.main import ProgressUpdate, _validate_progress_update
-
-    with pytest.raises(HTTPException):
-        _validate_progress_update(ProgressUpdate(quiz_score=150))
-
-
 def test_valid_progress_update_passes_validation():
     from app.main import ProgressUpdate, _validate_progress_update
 
-    _validate_progress_update(ProgressUpdate(confidence_rating=3, quiz_score=80))  # must not raise
+    _validate_progress_update(ProgressUpdate(confidence_rating=3, minutes_delta=0))  # must not raise
 
 
 def test_recalculate_depth_score_mapping_avoids_beginner_for_advanced_skill():
@@ -161,52 +152,45 @@ def _make_quiz_step(db, user_id, journey_id):
     return step
 
 
-def test_quiz_submit_evicts_cache_and_second_submit_fails_cleanly():
-    """Finding 2: a cached quiz must be evicted after scoring — otherwise the
-    same quiz can be resubmitted forever and a reused SQLite step id could be
-    scored against a stale, unrelated question set."""
+def test_quiz_submit_scores_on_server_and_second_submit_fails_cleanly():
+    """Quiz lives in the DB: submit scores server-side, persists on the step, and
+    a resubmit is rejected (409) rather than re-scored."""
     import pytest
     from fastapi import HTTPException
-    from app.main import _quiz_cache, submit_step_quiz, QuizSubmission
+    from app.main import submit_quiz
+    from app.schemas import QuizSubmit
 
     db = _db()
     user = _make_user(db, email="quiz@example.com")
     journey = crud.create_learning_journey(db, user.id, "Full-Stack Developer",
                                            gap_report_json="{}", hours_per_week=10)
     step = _make_quiz_step(db, user.id, journey.id)
+    quiz = crud.create_quiz(db, step.id, user.id,
+                            [{"question": "q", "options": ["a", "b", "c", "d"], "correct_index": 0}], "pv")
 
-    _quiz_cache[step.id] = [{"question": "q", "options": ["a", "b"], "correct_index": 0}]
-
-    result = submit_step_quiz(step.id, QuizSubmission(answers=[0]), db, user)
-    assert result == {"score": 100}
-    assert step.id not in _quiz_cache  # evicted after scoring
+    assert submit_quiz(quiz.id, QuizSubmit(answers=[0]), db, user) == {"score": 100}
+    db.refresh(step)
+    assert step.quiz_score == 100
 
     with pytest.raises(HTTPException) as exc_info:
-        submit_step_quiz(step.id, QuizSubmission(answers=[0]), db, user)
-    assert exc_info.value.status_code == 400  # resubmit fails cleanly, no crash
+        submit_quiz(quiz.id, QuizSubmit(answers=[0]), db, user)
+    assert exc_info.value.status_code == 409
 
 
-def test_recalculate_pops_quiz_cache_for_deleted_steps():
-    """The recalculate endpoint must also evict cache entries for steps it
-    deletes, so a reused id can't inherit a stale quiz."""
-    from app.main import _quiz_cache
-
+def test_recalculate_deletes_quizzes_for_deleted_steps():
+    """Deleting a step must not leave its quizzes behind for a reused id to inherit."""
     db = _db()
     user = _make_user(db, email="quiz2@example.com")
     journey = crud.create_learning_journey(db, user.id, "Full-Stack Developer",
                                            gap_report_json="{}", hours_per_week=10)
     step = _make_quiz_step(db, user.id, journey.id)
-    _quiz_cache[step.id] = [{"question": "q", "options": ["a", "b"], "correct_index": 0}]
+    crud.create_quiz(db, step.id, user.id, [{"question": "q", "options": list("abcd"), "correct_index": 0}], "pv")
 
-    # Exercise the same delete+pop loop recalculate_journey runs, without
-    # invoking the full LLM-backed planner.
-    remaining = [step]
-    for s in remaining:
-        _quiz_cache.pop(s.id, None)
-        db.delete(s)
+    crud.delete_steps(db, [step])
     db.commit()
 
-    assert step.id not in _quiz_cache
+    assert db.query(models.Quiz).count() == 0
+    assert db.query(models.PathStep).count() == 0
 
 
 def test_create_and_read_competency_history():

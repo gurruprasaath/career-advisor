@@ -22,7 +22,7 @@ from .db import database, models, crud, auth
 from .db.database import engine, run_migrations
 from pydantic import BaseModel, ValidationError
 
-from .schemas import AdviseJobView, AdviseRequest, UserCreate, Token, RepoChatRequest, RepoChatResponse, JobRecommendation, InterviewTips, LeetcodeSummary
+from .schemas import ProgressUpdate, QuizSubmit, QuizView, AdviseJobView, AdviseRequest, UserCreate, Token, RepoChatRequest, RepoChatResponse, JobRecommendation, InterviewTips, LeetcodeSummary
 
 # GitHub's own username/repo-name constraints, applied to path params before
 # they reach Chroma collection naming or an outbound GitHub URL.
@@ -190,6 +190,9 @@ def _journey_or_latest(db: Session, user: models.User, journey_id: int | None):
     return journey
 
 
+QUIZ_UNAVAILABLE = "Quiz generator unavailable — is Ollama running?"
+
+
 def _get_owned_step(db: Session, step_id: int, current_user: models.User) -> models.PathStep:
     """Look up a PathStep and verify it belongs to one of current_user's own
     journeys — same join pattern recalculate_journey uses for its journey
@@ -303,11 +306,6 @@ def list_analyzed_repos(db: Session = Depends(get_db),
 
 
 
-# ponytail: single-process in-memory cache, cleared on restart — fine for
-# this dev app (no multi-worker deployment); a real deployment would need
-# a shared store (DB row, Redis) instead.
-_quiz_cache: dict[int, list[dict]] = {}
-
 # Maps a gap report's current_level onto planner_agent's depth_score scale
 # (see resource_curator_agent.curate_resources_batch's depth_score < 4 / < 8 cutoffs
 # for beginner/intermediate/advanced) — used only as the fallback prior when
@@ -401,18 +399,10 @@ def get_journeys(db: Session = Depends(get_db), current_user: models.User = Depe
 def get_competency_history_api(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     return crud.get_competency_history(db, current_user.id)
 
-class ProgressUpdate(BaseModel):
-    quiz_score: int | None = None
-    confidence_rating: int | None = None
-    minutes_delta: int = 0
-
-
 def _validate_progress_update(update: ProgressUpdate) -> None:
     """Extracted from the endpoint so it's directly unit-testable."""
     if update.confidence_rating is not None and not (1 <= update.confidence_rating <= 5):
         raise HTTPException(400, "confidence_rating must be 1-5")
-    if update.quiz_score is not None and not (0 <= update.quiz_score <= 100):
-        raise HTTPException(400, "quiz_score must be 0-100")
 
 
 @app.post("/api/tracker/step/{step_id}/progress")
@@ -421,43 +411,44 @@ def record_progress(step_id: int, update: ProgressUpdate, db: Session = Depends(
     _validate_progress_update(update)
     step = _get_owned_step(db, step_id, current_user)
     step = crud.record_step_progress(
-        db, step.id, quiz_score=update.quiz_score,
-        confidence_rating=update.confidence_rating, minutes_delta=update.minutes_delta)
+        db, step.id, confidence_rating=update.confidence_rating,
+        minutes_delta=update.minutes_delta)
     return {"id": step.id, "status": step.status, "skill_name": step.skill_name,
            "quiz_score": step.quiz_score, "confidence_rating": step.confidence_rating,
            "time_spent_minutes": step.time_spent_minutes}
 
 
-@app.post("/api/tracker/step/{step_id}/quiz")
+@app.post("/api/tracker/step/{step_id}/quiz", response_model=QuizView)
 def get_step_quiz(step_id: int, db: Session = Depends(get_db),
                   current_user: models.User = Depends(get_current_user)):
     from .agents.quiz_agent import generate_quiz
     step = _get_owned_step(db, step_id, current_user)
-    questions = generate_quiz(step.skill_name, step.objective)
-    if not questions:
-        raise HTTPException(502, "Could not generate a quiz for this step right now")
-    _quiz_cache[step_id] = questions
-    # correct_index is never sent to the client — scoring happens server-side
-    # in /quiz/submit against the cached copy.
-    return {"questions": [{"question": q["question"], "options": q["options"]} for q in questions]}
+    quiz = crud.get_open_quiz(db, step.id, current_user.id)
+    if quiz is None:
+        try:
+            questions = generate_quiz(step.skill_name, step.objective)
+        except (llm.LLMUnavailable, ValueError) as e:
+            raise HTTPException(502, QUIZ_UNAVAILABLE) from e
+        if not questions:
+            raise HTTPException(502, QUIZ_UNAVAILABLE)
+        quiz = crud.create_quiz(db, step.id, current_user.id, questions, versions.prompt_version())
+    # correct_index is never sent to the client; QuizView drops it.
+    return {"quiz_id": quiz.id, "questions": json.loads(quiz.questions_json)}
 
 
-class QuizSubmission(BaseModel):
-    answers: list[int]
-
-
-@app.post("/api/tracker/step/{step_id}/quiz/submit")
-def submit_step_quiz(step_id: int, submission: QuizSubmission, db: Session = Depends(get_db),
-                     current_user: models.User = Depends(get_current_user)):
-    _get_owned_step(db, step_id, current_user)
-    questions = _quiz_cache.get(step_id)
-    if not questions:
-        raise HTTPException(400, "No quiz in progress for this step — request a new one first")
-    correct = sum(1 for i, q in enumerate(questions)
-                  if i < len(submission.answers) and submission.answers[i] == q["correct_index"])
-    score = round((correct / len(questions)) * 100)
-    _quiz_cache.pop(step_id, None)  # one submission per generated quiz; also bounds cache growth
-    return {"score": score}
+@app.post("/api/tracker/quiz/{quiz_id}/submit")
+def submit_quiz(quiz_id: int, submission: QuizSubmit, db: Session = Depends(get_db),
+                current_user: models.User = Depends(get_current_user)):
+    quiz = (db.query(models.Quiz)
+            .filter(models.Quiz.id == quiz_id, models.Quiz.user_id == current_user.id).first())
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    if len(submission.answers) != len(json.loads(quiz.questions_json)):
+        raise HTTPException(422, "answers must have one entry per question")
+    try:
+        return {"score": crud.submit_quiz(db, quiz, submission.answers)}
+    except crud.QuizAlreadySubmitted:
+        raise HTTPException(409, "Quiz already submitted")
 
 
 class GithubSyncRequest(BaseModel):
@@ -644,8 +635,7 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     crud.create_competency_history_batch(db, pending_history)
 
     for step in remaining:
-        _quiz_cache.pop(step.id, None)  # avoid a reused SQLite id inheriting a stale quiz
-        db.delete(step)
+        crud.delete_steps(db, [step])  # also drops the step's quizzes
     next_order_offset = max((s.order for s in completed), default=0)
     crud.create_path_steps(db, journey_id, path.steps, order_offset=next_order_offset)
 

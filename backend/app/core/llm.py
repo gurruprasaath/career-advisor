@@ -1,126 +1,93 @@
-"""LLM access + robust JSON extraction from model output.
-
-Groq-first, Ollama-fallback: every agent calls get_llm()/invoke_llm() the
-same way regardless of provider, so the multi-provider + key-rotation
-logic lives entirely in invoke_llm() below — no agent file needs to know
-about Groq at all.
-"""
+"""Native Ollama client: schema-constrained JSON via /api/chat."""
 import json
 import logging
 import re
-import time
-from functools import lru_cache
+from types import SimpleNamespace
+from typing import TypeVar
 
-from langchain_openai import ChatOpenAI
-from openai import APIStatusError, AuthenticationError, RateLimitError
+import httpx
+from pydantic import BaseModel, ValidationError
 
 from ..config import get_settings
 
 log = logging.getLogger(__name__)
 
-GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-
-# Groq's on-demand free tier caps input+output combined at 8000 tokens per
-# minute for this model (confirmed directly: a single call with
-# max_tokens=8000 was rejected with HTTP 413 "Requested 8078" — the 8000
-# output budget alone left no room for the prompt itself). 3000 leaves
-# headroom for this app's longer prompts (e.g. the verifier's full path
-# JSON) while still being enough for every agent's compact JSON responses.
-GROQ_MAX_TOKENS = 3000
+T = TypeVar("T", bound=BaseModel)
 
 
 class LLMUnavailable(RuntimeError):
-    """Raised when an agent needs the LLM but it can't be reached."""
+    """Ollama down, model missing, or timeout."""
 
 
-@lru_cache
-def get_llm(model: str | None = None, temperature: float = 0.2):
+def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = None) -> str:
     s = get_settings()
-    return ChatOpenAI(
-        model=model or s.planner_model,
-        temperature=temperature,
-        api_key="ollama",  # unused by Ollama, but required by the client
-        base_url=s.llm_base_url,
-        max_retries=2,
-        max_tokens=8000,
-    )
+    body = {
+        "model": s.ollama_model,
+        "messages": [{"role": "user", "content": prompt}],
+        "stream": False,
+        "keep_alive": -1,
+        "options": {"num_ctx": s.ollama_num_ctx, "temperature": temperature,
+                    "num_predict": num_predict, "seed": 42},
+    }
+    if fmt is not None:
+        body["format"] = fmt
+    try:
+        r = httpx.post(f"{s.ollama_url}/api/chat", json=body, timeout=s.ollama_timeout_s)
+        r.raise_for_status()
+        return r.json()["message"]["content"]
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        raise LLMUnavailable(f"Ollama unavailable at {s.ollama_url} (model {s.ollama_model}): {e}") from e
 
 
-def _groq_keys() -> list[str]:
-    return [k.strip() for k in get_settings().groq_api_keys.split(",") if k.strip()]
-
-
-def _is_rate_limit_flavored(e: Exception) -> bool:
-    """RateLimitError is the normal case (HTTP 429). Groq's TPM cap can also
-    surface as a generic APIStatusError (HTTP 413, "request too large")
-    whose body still carries code="rate_limit_exceeded" — reproduced
-    directly. Either way it's an account-specific quota problem worth
-    trying the next key for, not evidence Groq itself is down."""
-    if isinstance(e, RateLimitError):
-        return True
-    return isinstance(e, APIStatusError) and getattr(e, "code", None) == "rate_limit_exceeded"
-
-
-def _invoke_groq(prompt: str):
-    """Try each configured Groq key in turn. A rate-limit-flavored or
-    invalid-key error on one key moves to the next; any other error stops
-    immediately — that key works, so a different error means something
-    else is wrong with Groq generally, and burning through the rest wastes
-    time."""
-    keys = _groq_keys()
-    if not keys:
-        raise LLMUnavailable("no Groq keys configured")
-
-    last_error: Exception | None = None
-    for key in keys:
+def chat_json(prompt: str, schema: type[T], *, temperature: float = 0.0, num_predict: int = 2048) -> T:
+    for attempt in range(2):
+        content = _chat(prompt, temperature, num_predict, schema.model_json_schema())
         try:
-            llm = ChatOpenAI(
-                model=get_settings().groq_model, temperature=0.2,
-                api_key=key, base_url=GROQ_BASE_URL, max_retries=0, max_tokens=GROQ_MAX_TOKENS,
-            )
-            return llm.invoke(prompt)
-        except AuthenticationError as e:
-            log.warning("Groq key ...%s invalid, trying next: %s", key[-4:], e)
-            last_error = e
-        except Exception as e:
-            if _is_rate_limit_flavored(e):
-                log.warning("Groq key ...%s rate-limited, trying next: %s", key[-4:], e)
-                last_error = e
-                continue
-            # Not a per-key problem — something else is wrong with Groq
-            # generally, so trying the remaining keys for the same failure
-            # would just waste time.
-            log.warning("Groq call failed (not rate-limit/auth): %s", e)
-            raise LLMUnavailable(f"Groq call failed: {e}") from e
-    raise LLMUnavailable(f"all {len(keys)} configured Groq keys are exhausted/invalid") from last_error
+            return schema.model_validate_json(content)
+        except ValidationError:
+            log.warning("LLM output failed %s validation (attempt %d)", schema.__name__, attempt + 1)
+    raise ValueError(f"LLM output failed {schema.__name__} validation")
 
 
-def invoke_llm(llm, prompt: str, retries: int = 2, delay: float = 3.0):
-    """Tries Groq first (rotating through configured keys), falling back to
-    the local Ollama client (`llm`) if Groq is unconfigured, exhausted, or
-    a non-rate-limit error occurs — same graceful-degradation shape every
-    agent already expects from this function, just with a faster primary
-    path. The Ollama retry loop below is unchanged from before Groq existed
-    (e.g. Ollama still loading the model into VRAM on the first call)."""
-    if get_settings().groq_api_keys:
-        try:
-            return _invoke_groq(prompt)
-        except LLMUnavailable as e:
-            log.warning("Groq unavailable (%s); falling back to local Ollama", e)
-
-    last_error: Exception | None = None
-    for attempt in range(retries + 1):
-        try:
-            return llm.invoke(prompt)
-        except Exception as e:
-            if attempt == retries:
-                raise
-            last_error = e
-            log.warning("LLM call failed, retrying (%d/%d): %s", attempt + 1, retries, e)
-            time.sleep(delay)
-    raise last_error  # pragma: no cover — loop always returns or raises above
+def chat_text(prompt: str, *, temperature: float = 0.3, num_predict: int = 1024) -> str:
+    return _chat(prompt, temperature, num_predict)
 
 
+def ollama_status() -> dict:
+    s = get_settings()
+    out = {"reachable": False, "model_present": False, "loaded": False}
+    try:
+        def names(path):
+            r = httpx.get(f"{s.ollama_url}{path}", timeout=5)
+            r.raise_for_status()
+            return {m.get("name") for m in r.json().get("models", [])}
+        out["model_present"] = s.ollama_model in names("/api/tags")
+        out["reachable"] = True
+        out["loaded"] = s.ollama_model in names("/api/ps")
+    except (httpx.HTTPError, ValueError):
+        pass
+    return out
+
+
+def preload() -> None:
+    s = get_settings()
+    try:
+        httpx.post(f"{s.ollama_url}/api/generate",
+                   json={"model": s.ollama_model, "prompt": "", "keep_alive": -1},
+                   timeout=s.ollama_timeout_s)
+    except httpx.HTTPError as e:
+        log.warning("Ollama preload failed: %s", e)
+
+
+def get_llm(model: str | None = None, temperature: float = 0.2):  # legacy shim, removed in Task 12
+    return None
+
+
+def invoke_llm(llm, prompt: str, retries: int = 2, delay: float = 3.0):  # legacy shim, removed in Task 12
+    return SimpleNamespace(content=chat_text(prompt))
+
+
+# legacy shim, removed in Task 12
 def extract_json(text: str) -> dict | list:
     """Pull the first JSON object/array out of an LLM response.
 

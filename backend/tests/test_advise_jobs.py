@@ -195,6 +195,32 @@ def test_job_fails_readably_when_llm_unavailable(env, monkeypatch):
     assert retry["job_id"] != view["job_id"] and retry["status"] == "done"
 
 
+def test_real_graph_fails_and_is_not_cached_when_ollama_down(env, monkeypatch):
+    """Every agent degrades on LLMUnavailable, so the real graph never raises;
+    the job must still fail (not cache a keyword-scan/template run)."""
+    import httpx
+
+    from app.agents import market_agent, resource_curator_agent
+    from app.core import graph
+    from app.providers.snapshot import SnapshotJobProvider
+
+    client, Session = env
+    monkeypatch.setattr(jobs, "stream_advisor", graph.stream_advisor)
+    monkeypatch.setattr(market_agent, "get_job_provider", SnapshotJobProvider)
+    monkeypatch.setattr(resource_curator_agent, "search_youtube_videos", lambda *a, **k: [])
+
+    def refused(*a, **k):
+        raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr("app.core.llm.httpx.post", refused)
+    h = register_and_login(client, "a@example.com")
+    view = client.post("/api/advise", json=_body(role="Data Scientist"), headers=h).json()
+    assert view["status"] == "failed" and "Ollama" in view["error"], view
+    assert view["result"] is None and _count(Session, models.LearningJourney) == 0
+    retry = client.post("/api/advise", json=_body(role="Data Scientist"), headers=h).json()
+    assert retry["job_id"] != view["job_id"] and retry["cached"] is False
+
+
 @pytest.mark.parametrize("exc, expected", [
     (ValueError("No postings found for role 'X'"), "No postings found for role 'X'"),
     (TimeoutError(), "Analysis took longer than 5 minutes and was stopped."),

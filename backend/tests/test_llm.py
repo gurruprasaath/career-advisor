@@ -89,3 +89,12 @@ def test_preload_logs_warning_naming_model_when_missing(fake_post, caplog):
     with caplog.at_level("WARNING"):
         preload()
     assert "qwen2.5:7b-instruct" in caplog.text
+
+
+def test_unavailable_raises_are_counted(fake_post):
+    from app.core import llm
+    fake_post.side_effect = httpx.ConnectError("refused")
+    before = llm.unavailable_count()
+    with pytest.raises(LLMUnavailable):
+        chat_text("p")
+    assert llm.unavailable_count() == before + 1

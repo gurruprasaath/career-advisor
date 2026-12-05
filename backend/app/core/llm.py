@@ -1,5 +1,6 @@
 """Native Ollama client: schema-constrained JSON via /api/chat."""
 import logging
+import threading
 from typing import TypeVar
 
 import httpx
@@ -14,6 +15,18 @@ T = TypeVar("T", bound=BaseModel)
 
 class LLMUnavailable(RuntimeError):
     """Ollama down, model missing, or timeout."""
+
+
+# Agents swallow LLMUnavailable and degrade, so callers that must not accept a
+# degraded run (analysis jobs) compare this count before and after.
+# ponytail: process-global, so an LLM failure on a request thread (quiz, repo
+# chat) during a job also fails that job; per-job scoping if that ever bites.
+_unavailable_lock = threading.Lock()
+_unavailable = 0
+
+
+def unavailable_count() -> int:
+    return _unavailable
 
 
 def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = None) -> str:
@@ -33,6 +46,9 @@ def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = 
         r.raise_for_status()
         return r.json()["message"]["content"]
     except (httpx.HTTPError, KeyError, ValueError) as e:
+        global _unavailable
+        with _unavailable_lock:
+            _unavailable += 1
         raise LLMUnavailable(f"Ollama unavailable at {s.ollama_url} (model {s.ollama_model}): {e}") from e
 
 

@@ -81,3 +81,11 @@ def test_ollama_status_model_present_and_loaded(fake_get):
 def test_ollama_status_unreachable(fake_get):
     fake_get.side_effect = httpx.ConnectError("refused")
     assert ollama_status() == {"reachable": False, "model_present": False, "loaded": False}
+
+
+def test_preload_logs_warning_naming_model_when_missing(fake_post, caplog):
+    from app.core.llm import preload
+    fake_post.return_value = _resp({"error": "model not found"}, status=404)
+    with caplog.at_level("WARNING"):
+        preload()
+    assert "qwen2.5:7b-instruct" in caplog.text

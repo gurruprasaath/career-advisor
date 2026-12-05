@@ -72,11 +72,12 @@ def ollama_status() -> dict:
 def preload() -> None:
     s = get_settings()
     try:
-        httpx.post(f"{s.ollama_url}/api/generate",
-                   json={"model": s.ollama_model, "prompt": "", "keep_alive": -1},
-                   timeout=s.ollama_timeout_s)
+        r = httpx.post(f"{s.ollama_url}/api/generate",
+                       json={"model": s.ollama_model, "prompt": "", "keep_alive": -1},
+                       timeout=s.ollama_timeout_s)
+        r.raise_for_status()
     except httpx.HTTPError as e:
-        log.warning("Ollama preload failed: %s", e)
+        log.warning("Ollama preload of model %s failed: %s", s.ollama_model, e)
 
 
 def get_llm(model: str | None = None, temperature: float = 0.2):  # legacy shim, removed in Task 12

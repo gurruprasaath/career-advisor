@@ -2,17 +2,21 @@
 import json
 import logging
 import re
+import threading
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException, UploadFile, File, Depends
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 import io
 
 from .config import get_settings
 from .core.graph import run_advisor
-from .core.llm import chat_text
+from .core import llm, versions
+from .core.llm import chat_text, ollama_status
 from .core.vectorstore import repo_collection, reset_repo_collection, warm_up
 from .providers import get_job_provider, github, leetcode
 from .db import database, models, crud, auth
@@ -36,10 +40,18 @@ log = logging.getLogger("advisor")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    t0 = time.perf_counter()
     models.Base.metadata.create_all(bind=database.engine)
     run_migrations(engine)
-    counts = warm_up()
-    log.info("vector store ready: %s", counts)
+    t1 = time.perf_counter()
+    app.state.collection_counts = warm_up()
+    t2 = time.perf_counter()
+    versions.taxonomy_version()
+    t3 = time.perf_counter()
+    # Task 8: jobs.fail_interrupted(db)
+    threading.Thread(target=llm.preload, daemon=True).start()
+    log.info("startup: db %.2fs, vector store %.2fs %s, taxonomy hash %.2fs; model preload started",
+             t1 - t0, t2 - t1, app.state.collection_counts, t3 - t2)
     yield
 
 
@@ -55,12 +67,22 @@ def get_db():
 
 @app.get("/api/health")
 def health():
-    s = get_settings()
+    ollama = ollama_status()
+    try:
+        with database.SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception:
+        db_ok = False
     return {
-        "status": "ok",
-        "ollama_model": s.ollama_model,
-        "job_provider": s.job_provider,
-        "collections": warm_up(),
+        "status": "ok" if ollama["reachable"] and ollama["model_present"] and db_ok else "degraded",
+        "ollama": ollama,
+        "db": db_ok,
+        "model": get_settings().ollama_model,
+        "prompt_version": versions.prompt_version(),
+        "taxonomy_version": versions.taxonomy_version(),
+        "snapshot": versions.snapshot_info(),
+        "collections": getattr(app.state, "collection_counts", {}),
     }
 
 

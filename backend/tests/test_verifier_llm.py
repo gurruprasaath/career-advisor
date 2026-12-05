@@ -30,3 +30,9 @@ def test_llm_unavailable_gives_critique_and_note():
 
     assert result.realism == 2.0
     assert "ran WITHOUT the LLM" in notes[0]
+
+
+def test_critique_scores_are_clamped():
+    c = Critique.model_validate({"feasibility": 3, "groundedness": 3, "coverage": 0, "realism": 7,
+                                 "issues": [], "revision_request": ""})
+    assert c.realism == 5.0 and c.coverage == 1.0

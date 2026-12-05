@@ -44,3 +44,9 @@ def test_llm_result_used_as_is_when_it_finds_skills():
 
     assert {s.name for s in profile.skills} == {"Linux Administration", "Docker & Containers", "AWS"}
     assert notes == []
+
+
+def test_depth_score_out_of_range_is_clamped():
+    low = ExtractedSkill.model_validate({"mention": "x", "level": "beginner", "depth_score": 0, "evidence": "e"})
+    high = ExtractedSkill.model_validate({"mention": "x", "level": "beginner", "depth_score": 11, "evidence": "e"})
+    assert (low.depth_score, high.depth_score) == (1, 10)

@@ -1,7 +1,16 @@
 """Pydantic output models for schema-constrained LLM calls (added per task)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+
+def _clamp(v, lo, hi, cast):
+    # Bounds stay on the Field (they shape the format sent to Ollama); this
+    # makes one out-of-range number clamp instead of discarding the output.
+    try:
+        return cast(min(max(float(v), lo), hi))
+    except (TypeError, ValueError):
+        return v  # non-numeric: let normal validation fail
 
 
 class ExtractedSkill(BaseModel):
@@ -9,6 +18,11 @@ class ExtractedSkill(BaseModel):
     level: Literal["beginner", "intermediate", "advanced"]
     depth_score: int = Field(ge=1, le=10)
     evidence: str
+
+    @field_validator("depth_score", mode="before")
+    @classmethod
+    def _clamp_depth(cls, v):
+        return _clamp(v, 1, 10, int)
 
 
 class ProfileExtraction(BaseModel):
@@ -23,15 +37,33 @@ class Critique(BaseModel):
     issues: list[str]
     revision_request: str
 
+    @field_validator("feasibility", "groundedness", "coverage", "realism", mode="before")
+    @classmethod
+    def _clamp_score(cls, v):
+        return _clamp(v, 1, 5, float)
+
 
 class QuizQuestion(BaseModel):
-    question: str
+    question: str = Field(min_length=1)
     options: list[str] = Field(min_length=4, max_length=4)
     correct_index: int = Field(ge=0, le=3)
 
 
 class Quiz(BaseModel):
     questions: list[QuizQuestion]
+
+    @field_validator("questions", mode="before")
+    @classmethod
+    def _drop_bad(cls, v):
+        if not isinstance(v, list):
+            return v
+        good = []
+        for item in v:
+            try:
+                good.append(QuizQuestion.model_validate(item))
+            except ValidationError:
+                pass
+        return good
 
 
 class InterviewTipsDraft(BaseModel):

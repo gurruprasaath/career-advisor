@@ -17,9 +17,9 @@ from urllib.parse import urlparse
 
 from ..config import get_settings
 from ..core.llm import LLMUnavailable, chat_json
-from ..llm_schemas import Critique
 from ..core.taxonomy import load_taxonomy, subtopics_for
 from ..core.vectorstore import courses_collection, with_fresh
+from ..llm_schemas import Critique
 from ..schemas import FGCRCritique, GapReport, LearningPath, StudentProfile
 
 log = logging.getLogger(__name__)

@@ -11,8 +11,8 @@ import logging
 import re
 
 from ..core.llm import LLMUnavailable, chat_json
-from ..llm_schemas import ProfileExtraction
 from ..core.taxonomy import load_taxonomy, match_mention
+from ..llm_schemas import ProfileExtraction
 from ..schemas import MASTERY_SCORE, StudentProfile, StudentSkill
 
 log = logging.getLogger(__name__)

@@ -72,15 +72,6 @@ class InterviewTipsDraft(BaseModel):
     advice: str
 
 
-class SkillPicks(BaseModel):
-    skill_id: str
-    candidate_ids: list[str]
-
-
-class CuratorPicks(BaseModel):
-    picks: list[SkillPicks]
-
-
 class PlanStepDraft(BaseModel):
     skill_id: str
     objective: str = ""

@@ -23,7 +23,7 @@ Each skill has:
 {{"mention": "<one single skill or technology name, e.g. \\"React\\" or \\"Python\\">",
   "level": "beginner" | "intermediate" | "advanced",
   "depth_score": <int 1-10>,
-  "evidence": "<short quote from the text supporting this>"}}
+  "evidence": "<verbatim quote from the text supporting this, at most 8 words>"}}
 
 Rules:
 - One skill per element. If a sentence lists several technologies (e.g. "built an app with React, Node.js and MongoDB"), emit a SEPARATE element for each one ("React", "Node.js", "MongoDB") — never combine them into one mention or copy a whole clause/sentence as the mention.

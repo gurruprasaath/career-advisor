@@ -95,3 +95,9 @@ def test_plandraft_nulls_coerced_and_bad_step_dropped():
         {"skill_id": "sql", "objective": "ok"}]})
     assert d.rationale == "" and [s.skill_id for s in d.steps] == ["python", "sql"]
     assert d.steps[0].objective == "" and d.steps[0].milestone == "" and d.steps[0].estimated_weeks == 0.0
+
+
+def test_plan_prompt_asks_for_terse_output():
+    from app.agents.planner_agent import PLAN_PROMPT
+    assert "at most 15 words" in PLAN_PROMPT and "1-2 sentences" in PLAN_PROMPT
+    assert "no other fields" in PLAN_PROMPT

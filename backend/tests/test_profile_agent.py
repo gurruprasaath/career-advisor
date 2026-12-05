@@ -50,3 +50,8 @@ def test_depth_score_out_of_range_is_clamped():
     low = ExtractedSkill.model_validate({"mention": "x", "level": "beginner", "depth_score": 0, "evidence": "e"})
     high = ExtractedSkill.model_validate({"mention": "x", "level": "beginner", "depth_score": 11, "evidence": "e"})
     assert (low.depth_score, high.depth_score) == (1, 10)
+
+
+def test_extract_prompt_asks_for_short_verbatim_evidence():
+    from app.agents.profile_agent import EXTRACT_PROMPT
+    assert "verbatim" in EXTRACT_PROMPT and "at most 8 words" in EXTRACT_PROMPT

@@ -36,3 +36,22 @@ def test_critique_scores_are_clamped():
     c = Critique.model_validate({"feasibility": 3, "groundedness": 3, "coverage": 0, "realism": 7,
                                  "issues": [], "revision_request": ""})
     assert c.realism == 5.0 and c.coverage == 1.0
+
+
+def test_verifier_prompt_gets_compact_path_without_urls_or_subtopics():
+    from app.schemas import PathResource, Subtopic
+    path, gaps, profile = _inputs()
+    step = path.steps[0]
+    step.milestone, step.estimated_weeks = "ship a CLI", 3
+    step.resources = [PathResource(course_id="c1", title="T", provider="P", url="https://ex.com/c1")]
+    step.subtopics = [Subtopic(id="py-syntax", name="Syntax", level="beginner")]
+    crit = Critique(feasibility=5, groundedness=5, coverage=5, realism=5, issues=[], revision_request="")
+    with patch("app.agents.verifier_agent.chat_json", return_value=crit) as cj:
+        verify_path(path, gaps, profile)
+    prompt = cj.call_args.args[0]
+    path_json = prompt.split("Path:\n", 1)[1].strip()
+    assert "https://" not in prompt and "Syntax" not in prompt and "subtopic" not in path_json
+    assert "\n" not in path_json and ", " not in path_json and '": ' not in path_json
+    for needle in ('"order":1', '"skill_name":"Python"', '"estimated_weeks":3', '"objective":"o"',
+                   '"milestone":"ship a CLI"'):
+        assert needle in path_json

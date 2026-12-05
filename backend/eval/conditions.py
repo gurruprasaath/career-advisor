@@ -1,6 +1,6 @@
 """Experimental conditions: the full system, three ablations and two baselines.
 
-All system conditions call the real agents (planner, curator, verifier); the ablations only switch one
+All system conditions call the real agents (planner, curator, verifier; the curator makes no LLM call); the ablations only switch one
 component off, by replacing a single function for the duration of the run.
 
 v2 baseline protocol: single_prompt and no_retrieval call chat_json (temperature 0, seed 42, schema-constrained, one
@@ -14,7 +14,6 @@ from functools import lru_cache
 
 import app.agents.planner_agent as planner
 import app.agents.profile_agent as profile_agent
-import app.agents.resource_curator_agent as curator
 import app.agents.review_agent as review_agent
 import app.agents.verifier_agent as verifier
 import app.core.llm as llm_mod
@@ -50,7 +49,7 @@ def _make_wrapper(name, orig):
 
 def instrument() -> None:
     """Count every LLM call per agent by wrapping chat_json/chat_text as imported into each agent module."""
-    for mod, name in ((planner, "planner"), (verifier, "verifier"), (curator, "curator"),
+    for mod, name in ((planner, "planner"), (verifier, "verifier"),
                       (profile_agent, "profile"), (review_agent, "review")):
         for fn, orig in _ORIG.items():
             if hasattr(mod, fn):

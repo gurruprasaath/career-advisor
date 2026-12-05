@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 @pytest.mark.parametrize("mod", ["eval.common", "eval.conditions", "eval.bench_latency",
                                  "eval.gap_stability", "eval.run_matrix", "eval.threshold_study",
@@ -12,7 +14,7 @@ def test_imports(mod):
 
 
 def test_no_groq_or_legacy_names_left():
-    src = "\n".join(p.read_text(encoding="utf-8") for p in Path("app").rglob("*.py"))
+    src = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "app").rglob("*.py"))
     for name in ("groq", "GROQ", "invoke_llm", "get_llm", "extract_json", "planner_model", "fast_model"):
         assert name not in src
 
@@ -52,6 +54,6 @@ def test_v2_result_paths_do_not_point_at_v1_files():
 
 
 def test_eval_scripts_read_v2_profiles_only():
-    src = "\n".join(Path(f"eval/{m}.py").read_text(encoding="utf-8")
+    src = "\n".join((ROOT / "eval" / f"{m}.py").read_text(encoding="utf-8")
                     for m in ("conditions", "fault_injection", "gap_stability", "threshold_study"))
     assert 'f"profile_{' not in src

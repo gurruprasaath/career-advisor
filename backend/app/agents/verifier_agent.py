@@ -12,6 +12,7 @@ planner). The LLM adds a qualitative pass — pedagogical soundness,
 objective quality — and can flag issues the rules cannot. Deterministic
 failures cap the corresponding dimension regardless of LLM opinion.
 """
+import json
 import logging
 from urllib.parse import urlparse
 
@@ -99,6 +100,12 @@ def _hard_checks(path: LearningPath, gap_report: GapReport,
     return caps, issues
 
 
+def _compact_path(path: LearningPath) -> str:
+    """Only what the critique reads: no URLs, no sub-topic objects, no indentation."""
+    keep = {"order", "skill_name", "estimated_weeks", "objective", "milestone"}
+    return json.dumps([s.model_dump(include=keep) for s in path.steps], separators=(",", ":"))
+
+
 def verify_path(path: LearningPath, gap_report: GapReport,
                 profile: StudentProfile) -> tuple[FGCRCritique, list[str]]:
     notes: list[str] = []
@@ -111,7 +118,7 @@ def verify_path(path: LearningPath, gap_report: GapReport,
         data = chat_json(CRITIQUE_PROMPT.format(
             role=path.target_role, hours=profile.hours_per_week,
             gaps=", ".join(f"{g.name} (p={g.priority})" for g in gap_report.gaps[:COVERAGE_TOP_N]),
-            path_json=path.model_dump_json(indent=1),
+            path_json=_compact_path(path),
         ), Critique)
         for dim in scores:
             # deterministic failures cap the LLM's opinion

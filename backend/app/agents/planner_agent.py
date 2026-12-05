@@ -23,8 +23,8 @@ WEEKS_PER_SUBTOPIC = 0.75
 PLAN_PROMPT = """You are a curriculum planner for a career-advisor system. A student targeting the role "{role}" can study {hours} hours/week.
 
 For each skill below, write (the objective and milestone must cover that skill's listed sub-topics):
-- "objective": one concrete, measurable learning objective (what they can DO afterwards)
-- "milestone": a small verifiable deliverable (e.g., "build and deploy X", "solve N problems")
+- "objective": one concrete, measurable learning objective (what they can DO afterwards), at most 15 words
+- "milestone": a small verifiable deliverable (e.g., "build and deploy X", "solve N problems"), at most 15 words
 - "estimated_weeks": realistic weeks at {hours} h/week given the gap shown (0.5 to 8 per skill)
 
 Guidelines:
@@ -36,11 +36,11 @@ Skills (in fixed prerequisite order — do NOT reorder):
 {skills_block}
 
 {revision_block}
-Also write a short "rationale" (2-3 sentences) explaining the ordering and focus of
+Also write a short "rationale" (1-2 sentences) explaining the ordering and focus of
 the path as a whole. Do NOT state a total duration or week count in the rationale —
 the exact total is computed separately from your per-step estimates.
 
-Return ONLY JSON:
+Return ONLY JSON, with no other fields:
 {{"steps": [{{"skill_id": "...", "objective": "...", "milestone": "...", "estimated_weeks": <number>}}],
   "rationale": "..."}}
 """
@@ -129,7 +129,7 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
             roadmap_url=roadmap_url_for(sid),
         ))
 
-    # One batched curator call for the whole plan pass.
+    # One deterministic curator pass for the whole plan.
     curated = curate_resources_batch(curate_items)
     for step in steps:
         step.resources = curated.get(step.skill_id, [])

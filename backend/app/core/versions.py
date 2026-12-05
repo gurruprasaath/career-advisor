@@ -11,8 +11,7 @@ _TAXONOMY_FILES = ("skills_taxonomy.json", "skill_subtopics.json", "courses_samp
 # (module, constant) in fixed order; changing it changes every hash.
 _PROMPTS = (
     ("profile_agent", "EXTRACT_PROMPT"), ("review_agent", "REVIEW_PROMPT"),
-    ("planner_agent", "PLAN_PROMPT"), ("resource_curator_agent", "CURATOR_PROMPT"),
-    ("verifier_agent", "CRITIQUE_PROMPT"), ("quiz_agent", "QUIZ_PROMPT"),
+    ("planner_agent", "PLAN_PROMPT"), ("verifier_agent", "CRITIQUE_PROMPT"), ("quiz_agent", "QUIZ_PROMPT"),
     ("interview_agent", "TIPS_PROMPT"), ("competency_agent", "RATIONALE_PROMPT"),
 )
 

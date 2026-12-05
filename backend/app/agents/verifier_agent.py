@@ -32,7 +32,7 @@ CRITIQUE_PROMPT = """You are a strict reviewer of learning paths for a career-ad
 
 Rubric — score each 1-5 (5 = excellent):
 - feasibility: is the ordering pedagogically sensible beyond mere prerequisites?
-- groundedness: do objectives/milestones stay concrete and tied to the listed resources?
+- groundedness: do objectives and milestones stay concrete and specific to the step's skill?
 - coverage: does the path address the student's most important gaps (listed below)?
 - realism: are the week estimates believable at {hours} h/week?
 

@@ -242,7 +242,8 @@ def test_job_fails_fast_at_the_next_event_after_a_swallowed_llm_failure(env, mon
     monkeypatch.setattr(jobs, "stream_advisor", degrading)
     view = client.post("/api/advise", json=_body(),
                        headers=register_and_login(client, "a@example.com")).json()
-    assert view["status"] == "failed" and "Ollama stopped responding" in view["error"]
+    assert view["status"] == "failed" and "stopped responding" in view["error"]
+    assert "11434" not in view["error"] and "qwen" not in view["error"]  # no internal URL or model
     assert reached == []
 
 

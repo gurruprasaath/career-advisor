@@ -4,7 +4,7 @@ LLM-primary, but never returns nothing: a candidate opening this panel
 always sees something useful, even if the LLM is unreachable or returns
 bad output, via a templated fallback built from the learner's real gap
 skills (same "always degrade to something usable" philosophy as
-competency_agent.py and resource_curator_agent.py, not review_agent.py's
+competency_agent.py and planner_agent.py, not review_agent.py's
 return-None-on-failure pattern — interview prep advice is safe and useful
 even generically, unlike a personalized resume critique).
 """

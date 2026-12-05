@@ -75,7 +75,7 @@ def _readable_error(e: Exception) -> str:
 
 def _raise_if_llm_failed(fails: list) -> None:
     if fails:
-        raise LLMUnavailable(f"Ollama stopped responding during the analysis: {fails[0]}")
+        raise LLMUnavailable("Ollama stopped responding during the analysis")
 
 
 def run_job(job_id: str) -> None:

@@ -41,6 +41,11 @@ def latency_paths(live: bool = False) -> tuple:
     return RESULTS / f"latency_{tag}.jsonl", RESULTS / f"environment_latency_{tag}.json"
 
 
+def profile_path(key: str) -> Path:
+    """Cached v2 (Ollama) profile extraction; v1's profile_{key}.json files are left alone."""
+    return RESULTS / f"profile_v2_{key}.json"
+
+
 def slug(role: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", role.lower()).strip("-")
 

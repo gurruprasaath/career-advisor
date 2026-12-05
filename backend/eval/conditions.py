@@ -25,10 +25,9 @@ from app.core.gap_engine import compute_gaps
 from app.core.graph import AdvisorState, plan_node, route_after_verify, verify_node
 from app.schemas import PathResource, StudentProfile
 
-from .common import RESULTS
+from .common import profile_path
 from .metrics import map_skill, plan_from_path, score_plan
 
-PROFILE_STORE = RESULTS
 
 # --------------------------------------------------------------------------------------
 # LLM-call instrumentation (counts calls, wall time per agent and which backend served them)
@@ -87,7 +86,7 @@ _profile_cache: dict = {}
 def get_profile(key: str, spec: dict, role: str):
     """Profile extraction does not depend on the role, so it is run once per learner profile."""
     if key not in _profile_cache:
-        stored = PROFILE_STORE / f"profile_{key}.json"
+        stored = profile_path(key)
         if stored.exists():  # reuse the extraction that every condition (and every script) is evaluated on
             d = json.loads(stored.read_text(encoding="utf-8"))
             _profile_cache[key] = (StudentProfile(**d["profile"]), d["notes"])

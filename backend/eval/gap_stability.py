@@ -30,7 +30,7 @@ Return ONLY JSON: {{"missing_skills": ["<skill id>", "<skill id>", "<skill id>",
 
 
 def main() -> None:
-    from .common import RESULTS, ROLES, configure, install_replay  # noqa: E402
+    from .common import RESULTS, ROLES, configure, install_replay, profile_path  # noqa: E402
 
     configure()
     install_replay()
@@ -59,7 +59,7 @@ def main() -> None:
     for role in ROLES:
         demand, req, _ = analyse_market(role)
         for key, spec in PROFILES.items():
-            d = json.loads((RESULTS / f"profile_{key}.json").read_text(encoding="utf-8"))
+            d = json.loads(profile_path(key).read_text(encoding="utf-8"))
             prof = StudentProfile(**d["profile"]).model_copy(update={"target_role": role})
             det = [[g.skill_id for g in compute_gaps(prof, demand, req).gaps[:5]] for _ in range(REPEATS)]
             det_stable = all(x == det[0] for x in det)

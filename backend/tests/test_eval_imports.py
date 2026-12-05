@@ -44,7 +44,14 @@ def test_instrument_counts_chat_json_calls_per_agent(monkeypatch):
 
 
 def test_v2_result_paths_do_not_point_at_v1_files():
-    from eval.common import MATRIX_ENV, MATRIX_JSONL, latency_paths
-    paths = [MATRIX_JSONL, MATRIX_ENV, *latency_paths(False), *latency_paths(True)]
+    from eval.common import MATRIX_ENV, MATRIX_JSONL, latency_paths, profile_path
+    paths = [MATRIX_JSONL, MATRIX_ENV, *latency_paths(False), *latency_paths(True), profile_path("p1")]
     assert all("v2" in p.name for p in paths)
-    assert not {p.name for p in paths} & {"matrix_local.jsonl", "latency_local.jsonl", "environment_local.json"}
+    assert not {p.name for p in paths} & {"matrix_local.jsonl", "latency_local.jsonl", "environment_local.json",
+                                          "profile_p1.json"}
+
+
+def test_eval_scripts_read_v2_profiles_only():
+    src = "\n".join(Path(f"eval/{m}.py").read_text(encoding="utf-8")
+                    for m in ("conditions", "fault_injection", "gap_stability", "threshold_study"))
+    assert 'f"profile_{' not in src

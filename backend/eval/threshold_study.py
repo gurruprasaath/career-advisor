@@ -4,12 +4,12 @@
 The rule was changed during development after failures on three roles (Cybersecurity Analyst, Data Engineer,
 Full-Stack Developer). The other three roles were never used for tuning and serve as the held-out set.
 
-    .venv\\Scripts\\python.exe -m eval.threshold_study   (needs eval/results/profile_*.json from run_matrix)
+    .venv\\Scripts\\python.exe -m eval.threshold_study   (needs eval/results/profile_v2_*.json from run_matrix)
 """
 import json
 import statistics
 
-from .common import HELD_OUT_ROLES, RESULTS, ROLES, TUNING_ROLES, configure, install_replay
+from .common import HELD_OUT_ROLES, RESULTS, ROLES, TUNING_ROLES, configure, install_replay, profile_path
 
 configure()
 install_replay()
@@ -44,7 +44,7 @@ def eligible_gaps(profile, demand, required_levels, min_freq=None, min_share=Non
 def main() -> None:
     profiles = {}
     for key in PROFILES:
-        d = json.loads((RESULTS / f"profile_{key}.json").read_text(encoding="utf-8"))
+        d = json.loads(profile_path(key).read_text(encoding="utf-8"))
         profiles[key] = StudentProfile(**d["profile"])
 
     rows = []

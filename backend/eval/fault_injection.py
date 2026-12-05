@@ -11,7 +11,7 @@ import copy
 import json
 from collections import Counter
 
-from .common import MATRIX_JSONL, RESULTS, configure, install_replay, read_jsonl
+from .common import MATRIX_JSONL, RESULTS, configure, install_replay, profile_path, read_jsonl
 
 configure()
 install_replay()
@@ -69,7 +69,7 @@ def main() -> None:
     for r in read_jsonl(MATRIX_JSONL):
         if r["condition"] != "full" or r.get("error"):
             continue
-        d = json.loads((RESULTS / f"profile_{r['profile']}.json").read_text(encoding="utf-8"))
+        d = json.loads(profile_path(r['profile']).read_text(encoding="utf-8"))
         prof = StudentProfile(**d["profile"]).model_copy(update={"target_role": r["role"]})
         demand, req, _ = analyse_market(r["role"])
         gr = compute_gaps(prof, demand, req)

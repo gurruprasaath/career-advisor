@@ -85,4 +85,22 @@ describe('StepTracker', () => {
 
     vi.useRealTimers()
   })
+
+  it('StepTracker does not post quiz_score to /progress after a quiz', async () => {
+    const ok = (b: unknown) => ({ ok: true, status: 200, json: async () => b }) as Response
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(ok({ quiz_id: 9, questions: [{ question: 'Q?', options: ['a', 'b'] }] }))
+      .mockResolvedValueOnce(ok({ score: 100 }))
+      .mockResolvedValue(ok([]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderStep()
+    fireEvent.click(screen.getByText('Take Quiz'))
+    fireEvent.click(await screen.findByLabelText('a'))
+    fireEvent.click(screen.getByText('Submit'))
+
+    await waitFor(() => expect(screen.queryByText('Submit')).not.toBeInTheDocument())
+    expect(fetchMock.mock.calls.map((c) => c[0])).not.toContain('/api/tracker/step/1/progress')
+    expect(fetchMock.mock.calls.some((c) => String(c[1]?.body ?? '').includes('quiz_score'))).toBe(false)
+  })
 })

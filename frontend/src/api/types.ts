@@ -183,7 +183,6 @@ export interface CompetencyHistoryEntry {
 export type CompetencyHistory = Record<string, CompetencyHistoryEntry[]>
 
 export interface ProgressUpdate {
-  quiz_score?: number | null
   confidence_rating?: number | null
   minutes_delta?: number
 }
@@ -191,6 +190,11 @@ export interface ProgressUpdate {
 export interface QuizQuestion {
   question: string
   options: string[]
+}
+
+export interface QuizView {
+  quiz_id: number
+  questions: QuizQuestion[]
 }
 
 export interface AnalyzedRepo {

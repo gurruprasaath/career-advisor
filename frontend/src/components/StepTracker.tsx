@@ -78,10 +78,7 @@ export default function StepTracker({ step, hoursPerWeek }: {
 
       {quizOpen && (
         <QuizModal step={step} onClose={() => setQuizOpen(false)}
-                   onScored={(score) => {
-                     recordProgress.mutate({ stepId: step.id, update: { quiz_score: score } })
-                     setQuizOpen(false)
-                   }} />
+                   onScored={() => setQuizOpen(false)} />
       )}
     </div>
   )

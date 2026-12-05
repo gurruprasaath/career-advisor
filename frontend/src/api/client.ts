@@ -1,3 +1,5 @@
+import { clearClientState } from "./session"
+
 const BASE = ""
 
 // Guarded because this project's actual Vitest + jsdom test environment
@@ -29,8 +31,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     ...options,
     headers: { ...headers, ...(options.headers as Record<string, string> | undefined) },
   })
-  if (res.status === 401) {
-    setToken(null)
+  // Only a request that carried a token means "session expired"; a 401 from /login is just a bad password.
+  if (res.status === 401 && headers["Authorization"]) {
+    clearClientState() // no QueryClient here; the reload below drops the cache anyway
     window.location.reload()
     return undefined as unknown as T // reload is already in flight; caller never sees this
   }

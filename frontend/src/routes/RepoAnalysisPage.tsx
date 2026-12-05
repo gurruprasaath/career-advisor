@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { currentUserEmail } from '../api/session'
 import { useAnalyzedRepos, useAnalyzeRepo, useChatRepo } from '../api/github'
 
 interface ChatMessage {
@@ -9,7 +10,7 @@ interface ChatMessage {
 }
 
 function chatStorageKey(username: string, repo: string) {
-  return `repo-chat:${username}/${repo}`
+  return `repo-chat:${currentUserEmail()}:${username}/${repo}`
 }
 
 function loadChatHistory(username: string, repo: string): ChatMessage[] {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from './client'
-import type { CompetencyHistory, Journey, ProgressUpdate, QuizQuestion } from './types'
+import type { CompetencyHistory, Journey, ProgressUpdate, QuizView } from './types'
 
 export function useJourneys() {
   return useQuery({
@@ -30,15 +30,15 @@ export function useRecordProgress() {
 export function useGenerateQuiz() {
   return useMutation({
     mutationFn: (stepId: number) =>
-      apiRequest<{ questions: QuizQuestion[] }>(`/api/tracker/step/${stepId}/quiz`, { method: 'POST' }),
+      apiRequest<QuizView>(`/api/tracker/step/${stepId}/quiz`, { method: 'POST' }),
   })
 }
 
 export function useSubmitQuiz() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ stepId, answers }: { stepId: number; answers: (number | undefined)[] }) =>
-      apiRequest<{ score: number }>(`/api/tracker/step/${stepId}/quiz/submit`, {
+    mutationFn: ({ quizId, answers }: { quizId: number; answers: number[] }) =>
+      apiRequest<{ score: number }>(`/api/tracker/quiz/${quizId}/submit`, {
         method: 'POST', body: JSON.stringify({ answers }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['journeys'] }),

@@ -1,14 +1,14 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { setToken } from './api/client'
+import { clearClientState } from './api/session'
+import HealthPill from './components/HealthPill'
 
 export default function AppShell() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const logout = () => {
-    setToken(null)
-    queryClient.clear()
+    clearClientState(queryClient)
     navigate('/login', { replace: true })
   }
 
@@ -16,6 +16,7 @@ export default function AppShell() {
     <>
       <header className="app-header">
         <h1>Autonomous Career Advisor</h1>
+        <HealthPill />
         <p>Multi-agent skill gap analysis &amp; verified learning path generation</p>
       </header>
 

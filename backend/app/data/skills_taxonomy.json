@@ -19,7 +19,9 @@
         "ecmascript"
       ],
       "category": "programming",
-      "prerequisites": ["html-css"]
+      "prerequisites": [
+        "html-css"
+      ]
     },
     {
       "id": "typescript",
@@ -209,7 +211,10 @@
         "api design"
       ],
       "category": "web-backend",
-      "prerequisites": ["javascript", "python"]
+      "prerequisites": [
+        "javascript",
+        "python"
+      ]
     },
     {
       "id": "graphql",
@@ -1142,6 +1147,165 @@
       "category": "devops-cloud",
       "prerequisites": [
         "linux"
+      ]
+    },
+    {
+      "id": "cloudwatch",
+      "name": "CloudWatch",
+      "aliases": [],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "aws",
+        "monitoring",
+        "cloud-security"
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "aliases": [],
+      "category": "machine-learning",
+      "prerequisites": [
+        "ml-fundamentals",
+        "llms"
+      ]
+    },
+    {
+      "id": "llamaindex",
+      "name": "LlamaIndex",
+      "aliases": [],
+      "category": "machine-learning",
+      "prerequisites": [
+        "python",
+        "ml-fundamentals",
+        "llms"
+      ]
+    },
+    {
+      "id": "secrets-management",
+      "name": "Secrets Management",
+      "aliases": [],
+      "category": "cybersecurity",
+      "prerequisites": [
+        "cryptography",
+        "auth",
+        "cloud-security"
+      ]
+    },
+    {
+      "id": "angular",
+      "name": "Angular",
+      "aliases": [],
+      "category": "web-frontend",
+      "prerequisites": [
+        "javascript",
+        "html-css",
+        "git"
+      ]
+    },
+    {
+      "id": "azure-data-factory",
+      "name": "Azure Data Factory",
+      "aliases": [],
+      "category": "data-engineering",
+      "prerequisites": [
+        "azure",
+        "etl",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "eks",
+      "name": "EKS",
+      "aliases": [
+        "Elastic Kubernetes Service"
+      ],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "aws",
+        "kubernetes",
+        "docker"
+      ]
+    },
+    {
+      "id": "vpc",
+      "name": "VPC",
+      "aliases": [
+        "Virtual Private Cloud"
+      ],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "networking",
+        "cloud-security",
+        "aws"
+      ]
+    },
+    {
+      "id": "faiss",
+      "name": "FAISS",
+      "aliases": [],
+      "category": "machine-learning",
+      "prerequisites": [
+        "ml-fundamentals",
+        "python",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "pinecone",
+      "name": "Pinecone",
+      "aliases": [],
+      "category": "machine-learning",
+      "prerequisites": [
+        "ml-fundamentals",
+        "python",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "rds",
+      "name": "RDS",
+      "aliases": [],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "aws",
+        "sql",
+        "python"
+      ]
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "aliases": [],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "monitoring",
+        "data-modeling",
+        "data-viz"
+      ]
+    },
+    {
+      "id": "weaviate",
+      "name": "Weaviate",
+      "aliases": [],
+      "category": "machine-learning",
+      "prerequisites": [
+        "python",
+        "ml-fundamentals",
+        "data-modeling"
+      ]
+    },
+    {
+      "id": "argocd",
+      "name": "ArgoCD",
+      "aliases": [
+        "Argo CD"
+      ],
+      "category": "devops-cloud",
+      "prerequisites": [
+        "git",
+        "kubernetes",
+        "cicd"
       ]
     }
   ]

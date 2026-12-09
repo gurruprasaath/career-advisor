@@ -17,7 +17,7 @@ from datetime import date
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, create_model
 
 from ..config import DATA_DIR
 from .catalog_refresh import _write, check_link
@@ -40,6 +40,21 @@ JOB_TITLE = re.compile(r"\b(engineer|developer|analyst|scientist|architect|manag
 LLM_BATCH = 10
 NAMED_BATCH = 20       # terms per named-technology check; 60 at once dropped real tools
 DESC_CHARS = 1000
+
+
+def names(skill: dict) -> set[str]:
+    """Every lowercased id, name and alias a skill owns."""
+    return {k.lower() for k in (skill["id"], skill["name"], *skill["aliases"])}
+
+
+def initials(text: str) -> str:
+    """'Virtual Private Cloud' -> 'vpc'."""
+    return "".join(w[0] for w in re.findall(r"[A-Za-z0-9]+", text)).lower()
+
+
+def compact(text: str) -> str:
+    """'Argo CD' and 'ArgoCD' -> 'argocd': one key for spelling variants."""
+    return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
 def slug(text: str) -> str:
@@ -67,7 +82,7 @@ def problems(skill: dict, subs: dict, taxonomy: list[dict], subtopics: dict) -> 
         out.append("name and aliases must be non-empty")  # a blank alias would match every posting
     if not KEBAB.fullmatch(sid):
         out.append(f"id {sid!r} must be kebab-case")
-    owned = {k.lower() for s in taxonomy for k in (s["id"], s["name"], *s["aliases"])}
+    owned = set().union(*map(names, taxonomy))
     clash = {k.lower() for k in (sid, skill["name"], *skill["aliases"])} & owned
     if clash:
         out.append(f"already used by another skill: {', '.join(sorted(clash))}")
@@ -142,17 +157,24 @@ EXTRACT_PROMPT = """From the job descriptions below, list every distinct technol
 
 Return ONLY JSON: {{"terms": ["...", "..."]}}"""
 
+# Category and prerequisites are separate calls: asked together with the draft, qwen2.5:7b put
+# Datadog under "professional" and gave Pinecone Kubernetes as a prerequisite (live run 2026-12-09).
+# No LLM aliases: they were generic words ("secrets", "ng") that would count demand in unrelated
+# postings. Aliases come from spellings seen in the postings instead (see draft()).
 DRAFT_PROMPT = """You are adding "{term}" to a skill taxonomy for students preparing for tech jobs.
-
-Existing categories: {categories}
-Existing skill ids (prerequisites must come from this list): {ids}
 
 Return JSON with:
 - name: the usual name of the skill
-- aliases: 1-4 other names, spellings or abbreviations employers use (e.g. for "Node.js": "nodejs", "node"), not the name itself
-- category: one of the existing categories
-- prerequisites: 0-3 existing skill ids a learner should know first
-- subtopics: 5-7 topics of this skill itself (not of its prerequisites), each with name and level (beginner, intermediate or advanced), easiest first; at least one beginner and one harder topic"""
+- subtopics: 5-7 topics of "{term}" itself, not of its prerequisites; name each so it is clearly about "{term}" (e.g. "Angular routing", not "Routing" or "JavaScript basics"); each with level (beginner, intermediate or advanced), easiest first; at least one beginner and one harder topic"""
+
+
+CATEGORY_PROMPT = """Which category does the technology "{name}" (topics: {topics}) belong to?
+Pick the category whose example skills are used for the same kind of work. A framework, library or service goes with the tools it is used alongside, not with the programming language it is written in.
+{categories}"""
+
+PREREQ_PROMPT = """A student wants to learn "{name}". Which 0-3 of these skills must they know first?
+Pick only direct, necessary foundations, not loosely related tools.
+Skills: {skills}"""
 
 
 class Terms(BaseModel):
@@ -179,9 +201,6 @@ class Topic(BaseModel):
 
 class Draft(BaseModel):
     name: str
-    aliases: list[str] = []
-    category: str
-    prerequisites: list[str] = []
     subtopics: list[Topic] = Field(min_length=4)
 
 
@@ -228,16 +247,53 @@ def named_only(terms: list[str]) -> set[str]:
     return named
 
 
-def draft(term: str, known_ids: set[str], client) -> tuple[dict, dict]:
-    """(taxonomy entry, sub-topics entry) drafted by the LLM and tidied to the file rules."""
+def _mentions(text: str, names: set[str]) -> bool:
+    return any(_pattern(n).search(text) for n in names if n)
+
+
+def draft(term: str, known_ids: set[str], client, variants: list[str] = ()) -> tuple[dict, dict]:
+    """(taxonomy entry, sub-topics entry) drafted by the LLM and tidied to the file rules.
+    variants: other spellings of term seen in the postings, kept as aliases."""
     tax = _load(TAXONOMY)["skills"]
-    d = chat_json(DRAFT_PROMPT.format(term=term, categories=", ".join(sorted({s["category"] for s in tax})),
-                                      ids=", ".join(sorted(known_ids))), Draft)
-    sid = slug(d.name)
-    aliases = list(dict.fromkeys(a.strip() for a in d.aliases
-                                 if a.strip() and a.strip().lower() not in {d.name.lower(), sid}))
+    d = chat_json(DRAFT_PROMPT.format(term=term), Draft)
+    name = normalize(d.name)  # "VPC (Virtual Private Cloud)" -> "VPC"
+    if compact(term) not in compact(name):  # EKS was drafted as "Kubernetes": keep the posting's word
+        name = term
+    sid = slug(name)
+    owned = set().union(*map(names, tax))
+    # Only a true expansion of the name becomes an alias: "Virtual Private Cloud" for VPC,
+    # "Azure Kubernetes Service" for AKS; not "Vector DB" from "Pinecone (Vector DB)".
+    expansions = [e for e in [*re.findall(r"\((.*?)\)", d.name), normalize(d.name)] if initials(e) == compact(name)]
+    # The squashed spelling only helps names with punctuation ("Node.js" -> "nodejs").
+    squashed = [compact(name)] if re.search(r"[^\w\s]", name) else []
+    aliases = list(dict.fromkeys(a.strip() for a in [*expansions, term, *variants, *squashed]
+                                 if a.strip() and a.strip().lower() not in {name.lower(), sid} | owned))
+
+    categories = sorted({s["category"] for s in tax})  # enum in the schema: no invented categories
+    examples = "\n".join(f"- {c}: " + ", ".join([s["name"] for s in tax if s["category"] == c][:8])
+                         for c in categories)
+    category = chat_json(CATEGORY_PROMPT.format(name=name, topics=", ".join(t.name for t in d.subtopics[:5]),
+                                                categories=examples),
+                         create_model("Category", category=(Literal[tuple(categories)], ...))).category
+    by_name = {s["name"]: s for s in tax if s["id"] in known_ids and s["id"] != sid}
+    picked = chat_json(PREREQ_PROMPT.format(name=name, skills=", ".join(sorted(by_name))),
+                       create_model("Prerequisites", prerequisites=(list[Literal[tuple(sorted(by_name))]], []))
+                       ).prerequisites if by_name else []
+    chosen = list(dict.fromkeys(picked))[:3]
+    prereqs = [by_name[n]["id"] for n in chosen]
+    # Names only, split on "&" ("HTML & CSS"): prerequisite aliases like AWS's "s3" or "lambda"
+    # would drop real topics such as "Glue crawlers for S3".
+    pre_names = {part.strip() for n in chosen for part in n.split("&")}
+    own_names = {name, *aliases}
+    ordered = sorted(d.subtopics, key=lambda t: LEVELS.index(t.level))
+    # Drop topics that teach a prerequisite ("JavaScript Fundamentals" in Angular), unless they
+    # name this skill too; the easiest topic left becomes the beginner one.
+    # ponytail: keep the LLM's list if fewer than 4 topics would be left.
+    kept = [t for t in ordered if _mentions(t.name, own_names) or not _mentions(t.name, pre_names)]
+    if len(kept) >= 4 and kept[-1].level != "beginner":
+        ordered = [kept[0].model_copy(update={"level": "beginner"}), *kept[1:]]
     topics, seen = [], set()
-    for t in sorted(d.subtopics, key=lambda t: LEVELS.index(t.level))[:8]:
+    for t in ordered[:8]:
         tid = base = f"{sid}-{slug(t.name)}"
         n = 2
         while tid in seen:
@@ -247,8 +303,7 @@ def draft(term: str, known_ids: set[str], client) -> tuple[dict, dict]:
     url = f"https://roadmap.sh/{sid}"  # roadmap.sh slugs are the skill name (angular, docker, redis)
     if check_link(client, url) != "alive":
         url = ""
-    skill = {"id": sid, "name": d.name.strip(), "aliases": aliases, "category": d.category,
-             "prerequisites": [p for p in dict.fromkeys(d.prerequisites) if p in known_ids and p != sid]}
+    skill = {"id": sid, "name": name, "aliases": aliases, "category": category, "prerequisites": prereqs}
     return skill, {"roadmap_url": url, "references": [], "subtopics": topics}
 
 
@@ -260,7 +315,6 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
         postings = {r: provider.fetch(r, limit=0) for r in provider.available_roles()}
     client = client or httpx.Client()
     data = _load(PROPOSALS)
-    names = lambda s: {k.lower() for k in (s["id"], s["name"], *s["aliases"])}
     skip = set(data["rejected"]) | {k for p in data["proposals"] for k in names(p["skill"]) | {p["term"].lower()}}
     try:
         terms = {}
@@ -294,7 +348,8 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
         new = []
         for term, per_role, ids in cands[:MAX_PROPOSALS]:
             try:
-                skill, subs = draft(term, known, client)
+                variants = [t for t in terms.values() if compact(t) == compact(term)]
+                skill, subs = draft(term, known, client, variants)
             except ValueError as e:
                 log.warning("could not draft %s: %s", term, e)
                 continue

@@ -128,7 +128,7 @@ def fake_llm(tmp_data, monkeypatch):
     monkeypatch.setattr(sg, "named_only", lambda terms: set(terms))
     monkeypatch.setattr(sg, "chat_json", lambda prompt, schema: schema(
         name="Zzflow", aliases=["zz flow", "zzflow"], category="data-engineering",
-        prerequisites=["python", "nonexistent"],
+        prerequisites=["Python"],  # prerequisite call answers with skill names
         subtopics=[{"name": n, "level": lv} for n, lv in [
             ("Models", "beginner"), ("Tests & docs", "intermediate"), ("Models", "beginner"),
             ("Incremental models", "advanced")]]))
@@ -147,8 +147,8 @@ def test_propose_filters_known_rejected_rare_and_waiting(fake_llm):
 
 
 def test_draft_cleans_llm_output(fake_llm):
-    skill, subs = sg.draft("zzflow", {"python", "sql"}, client=object())
-    assert skill["id"] == "zzflow" and skill["prerequisites"] == ["python"] and skill["aliases"] == ["zz flow"]
+    skill, subs = sg.draft("zzflow", {"python", "sql"}, client=object(), variants=["Zz Flow"])
+    assert skill["id"] == "zzflow" and skill["prerequisites"] == ["python"] and skill["aliases"] == ["Zz Flow"]
     ids = [t["id"] for t in subs["subtopics"]]
     assert len(set(ids)) == len(ids) and all(i.startswith("zzflow-") for i in ids)
     assert [t["level"] for t in subs["subtopics"]] == ["beginner", "beginner", "intermediate", "advanced"]
@@ -162,7 +162,7 @@ def test_propose_cap_keeps_highest_share(fake_llm):
     terms = [f"Tool{i}" for i in range(20)]
     posts = {"Data Engineer": [{"id": f"p{i}", "description": " ".join(terms[:i + 1])} for i in range(20)]}
     fake_llm.setattr(sg, "llm_terms", lambda descs: terms)
-    fake_llm.setattr(sg, "draft", lambda term, known, client: (
+    fake_llm.setattr(sg, "draft", lambda term, known, client, variants=(): (
         {"id": term, "name": term, "aliases": [], "category": "devops-cloud", "prerequisites": []},
         {"roadmap_url": "", "references": [], "subtopics": []}))
     sg.propose(posts, client=object())
@@ -211,7 +211,7 @@ def test_propose_drops_job_titles_and_generic_terms(fake_llm):
 
 def test_propose_skips_a_draft_that_is_already_listed(fake_llm):
     fake_llm.setattr(sg, "llm_terms", lambda descs: ["Zzflow"])
-    fake_llm.setattr(sg, "draft", lambda term, known, client: (
+    fake_llm.setattr(sg, "draft", lambda term, known, client, variants=(): (
         {"id": "elk-stack", "name": "ELK Stack", "aliases": ["elk stack"], "category": "devops-cloud",  # alias owned
 
          "prerequisites": []}, {"roadmap_url": "", "references": [], "subtopics": []}))
@@ -228,3 +228,52 @@ def test_named_only_batches_and_keeps_only_given_terms(monkeypatch):
     monkeypatch.setattr(sg, "chat_json", fake)
     assert sg.named_only([f"t{i}" for i in range(30)]) == {"t1", "t25"}
     assert len(calls) == 2  # batches of NAMED_BATCH
+
+
+def test_draft_keeps_posting_word_categories_and_own_topics(fake_llm):
+    seen = {}
+    def llm(prompt, schema):
+        props = schema.model_json_schema()["properties"]
+        seen.update({k: props[k] for k in ("category", "prerequisites") if k in props})
+        return schema(name="ZzCD (Zeta Zulu Continuous Delivery)", aliases=["python"], category="devops-cloud",
+                      prerequisites=["Python"], subtopics=[{"name": n, "level": lv} for n, lv in [
+                          ("Python Basics", "beginner"), ("ZzCD setup", "beginner"), ("Sync waves", "intermediate"),
+                          ("Python hooks for ZzCD", "intermediate"), ("Rollbacks", "advanced")]])
+    fake_llm.setattr(sg, "chat_json", llm)
+    skill, subs = sg.draft("ZzCD", {"python", "sql"}, client=object(), variants=["Zz CD"])
+    assert "devops-cloud" in seen["category"]["enum"] and "monitoring" not in seen["category"]["enum"]
+    assert seen["prerequisites"]["items"]["enum"] == ["Python", "SQL"]  # only known skills, by name
+    assert (skill["id"], skill["name"], skill["category"]) == ("zzcd", "ZzCD", "devops-cloud")
+    assert skill["prerequisites"] == ["python"]
+    assert skill["aliases"] == ["Zeta Zulu Continuous Delivery", "Zz CD"]  # from the name and the postings, not the LLM
+    names = [t["name"] for t in subs["subtopics"]]
+    assert "Python Basics" not in names and "Python hooks for ZzCD" in names  # prerequisite topic dropped
+    assert sg.problems(skill, subs, read(sg.TAXONOMY)["skills"], read(sg.SUBTOPICS)["skills"]) == []
+    assert sg.draft("ZzEKS", {"python"}, client=object())[0]["name"] == "ZzEKS"  # LLM renamed it: keep the term
+
+
+def fake_draft(name, topics, prereqs, category="devops-cloud"):
+    def llm(prompt, schema):
+        return schema(name=name, category=category, prerequisites=prereqs,
+                      subtopics=[{"name": n, "level": lv} for n, lv in topics])
+    return llm
+
+
+def test_draft_keeps_only_true_expansions_as_aliases(fake_llm):
+    topics = [("ZzDB intro", "beginner"), ("ZzDB queries", "intermediate"), ("ZzDB indexes", "intermediate"),
+              ("ZzDB scaling", "advanced")]
+    fake_llm.setattr(sg, "chat_json", fake_draft("ZzDB (Vector DB)", topics, []))
+    assert sg.draft("ZzDB", {"python"}, client=object())[0]["aliases"] == []  # a description, not a name
+    fake_llm.setattr(sg, "chat_json", fake_draft("Zeta Zoo Kluster (ZZK)", topics, []))
+    skill = sg.draft("ZZK", {"python"}, client=object())[0]
+    assert (skill["name"], skill["aliases"]) == ("ZZK", ["Zeta Zoo Kluster"])  # forced acronym keeps its expansion
+
+
+def test_draft_topic_filter_ignores_prerequisite_aliases(fake_llm):
+    topics = [("Glue basics", "beginner"), ("AWS fundamentals", "beginner"), ("Glue crawlers for S3", "intermediate"),
+              ("Glue jobs", "intermediate"), ("Glue triggers with Lambda", "advanced")]
+    fake_llm.setattr(sg, "chat_json", fake_draft("AWS Glue", topics, ["AWS"], "data-engineering"))
+    skill, subs = sg.draft("AWS Glue", {"aws"}, client=object())
+    names = [t["name"] for t in subs["subtopics"]]
+    assert skill["prerequisites"] == ["aws"] and "AWS fundamentals" not in names
+    assert "Glue crawlers for S3" in names and "Glue triggers with Lambda" in names  # S3 and Lambda are AWS aliases

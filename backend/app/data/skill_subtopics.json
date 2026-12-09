@@ -4490,6 +4490,560 @@
           "level": "advanced"
         }
       ]
+    },
+    "cloudwatch": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "cloudwatch-understanding-cloudwatch-metrics",
+          "name": "Understanding CloudWatch Metrics",
+          "level": "beginner"
+        },
+        {
+          "id": "cloudwatch-setting-up-alarms-and-notifications",
+          "name": "Setting Up Alarms and Notifications",
+          "level": "intermediate"
+        },
+        {
+          "id": "cloudwatch-monitoring-aws-resources-with-cloudwatch",
+          "name": "Monitoring AWS Resources with CloudWatch",
+          "level": "intermediate"
+        },
+        {
+          "id": "cloudwatch-cost-management-with-cloudwatch-budgets",
+          "name": "Cost Management with CloudWatch Budgets",
+          "level": "intermediate"
+        },
+        {
+          "id": "cloudwatch-custom-cloudwatch-logs-and-insights",
+          "name": "Custom CloudWatch Logs and Insights",
+          "level": "advanced"
+        },
+        {
+          "id": "cloudwatch-integrating-cloudwatch-with-other-aws-services",
+          "name": "Integrating CloudWatch with Other AWS Services",
+          "level": "advanced"
+        },
+        {
+          "id": "cloudwatch-cloudwatch-logs-data-analysis",
+          "name": "CloudWatch Logs Data Analysis",
+          "level": "advanced"
+        }
+      ]
+    },
+    "openai": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "openai-introduction-to-openai",
+          "name": "Introduction to OpenAI",
+          "level": "beginner"
+        },
+        {
+          "id": "openai-understanding-gpt-models",
+          "name": "Understanding GPT Models",
+          "level": "intermediate"
+        },
+        {
+          "id": "openai-api-integration-with-openai",
+          "name": "API Integration with OpenAI",
+          "level": "intermediate"
+        },
+        {
+          "id": "openai-customizing-gpt-responses",
+          "name": "Customizing GPT Responses",
+          "level": "advanced"
+        },
+        {
+          "id": "openai-ethical-considerations-in-ai",
+          "name": "Ethical Considerations in AI",
+          "level": "advanced"
+        },
+        {
+          "id": "openai-advanced-api-usage-and-best-practices",
+          "name": "Advanced API Usage and Best Practices",
+          "level": "advanced"
+        }
+      ]
+    },
+    "llamaindex": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "llamaindex-introduction-to-llamaindex",
+          "name": "Introduction to LlamaIndex",
+          "level": "beginner"
+        },
+        {
+          "id": "llamaindex-building-a-simple-index-with-llamaindex",
+          "name": "Building a Simple Index with LlamaIndex",
+          "level": "beginner"
+        },
+        {
+          "id": "llamaindex-querying-an-index-with-llamaindex",
+          "name": "Querying an Index with LlamaIndex",
+          "level": "intermediate"
+        },
+        {
+          "id": "llamaindex-customizing-indexes-with-llamaindex",
+          "name": "Customizing Indexes with LlamaIndex",
+          "level": "intermediate"
+        },
+        {
+          "id": "llamaindex-advanced-querying-techniques-with-llamaindex",
+          "name": "Advanced Querying Techniques with LlamaIndex",
+          "level": "advanced"
+        },
+        {
+          "id": "llamaindex-optimizing-index-performance-with-llamaindex",
+          "name": "Optimizing Index Performance with LlamaIndex",
+          "level": "advanced"
+        },
+        {
+          "id": "llamaindex-integration-of-llamaindex-with-other-tools",
+          "name": "Integration of LlamaIndex with Other Tools",
+          "level": "advanced"
+        }
+      ]
+    },
+    "secrets-management": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "secrets-management-understanding-secrets-management-concepts",
+          "name": "Understanding Secrets Management Concepts",
+          "level": "beginner"
+        },
+        {
+          "id": "secrets-management-implementing-secret-rotation-strategies",
+          "name": "Implementing Secret Rotation Strategies",
+          "level": "intermediate"
+        },
+        {
+          "id": "secrets-management-using-secret-management-tools-and-services",
+          "name": "Using Secret Management Tools and Services",
+          "level": "intermediate"
+        },
+        {
+          "id": "secrets-management-best-practices-for-managing-secrets-in-devops-environments",
+          "name": "Best Practices for Managing Secrets in DevOps Environments",
+          "level": "intermediate"
+        },
+        {
+          "id": "secrets-management-securing-secrets-with-encryption-and-key-management",
+          "name": "Securing Secrets with Encryption and Key Management",
+          "level": "advanced"
+        },
+        {
+          "id": "secrets-management-compliance-and-legal-considerations-in-secrets-management",
+          "name": "Compliance and Legal Considerations in Secrets Management",
+          "level": "advanced"
+        },
+        {
+          "id": "secrets-management-automating-secret-management-processes",
+          "name": "Automating Secret Management Processes",
+          "level": "advanced"
+        }
+      ]
+    },
+    "angular": {
+      "roadmap_url": "https://roadmap.sh/angular",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "angular-setting-up-an-angular-project",
+          "name": "Setting up an Angular Project",
+          "level": "beginner"
+        },
+        {
+          "id": "angular-component-lifecycle-hooks",
+          "name": "Component Lifecycle Hooks",
+          "level": "intermediate"
+        },
+        {
+          "id": "angular-angular-routing",
+          "name": "Angular Routing",
+          "level": "intermediate"
+        },
+        {
+          "id": "angular-dependency-injection-in-angular",
+          "name": "Dependency Injection in Angular",
+          "level": "intermediate"
+        },
+        {
+          "id": "angular-form-handling-in-angular",
+          "name": "Form Handling in Angular",
+          "level": "advanced"
+        },
+        {
+          "id": "angular-angular-directives",
+          "name": "Angular Directives",
+          "level": "advanced"
+        },
+        {
+          "id": "angular-testing-angular-applications",
+          "name": "Testing Angular Applications",
+          "level": "advanced"
+        }
+      ]
+    },
+    "azure-data-factory": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "azure-data-factory-introduction-to-azure-data-factory",
+          "name": "Introduction to Azure Data Factory",
+          "level": "beginner"
+        },
+        {
+          "id": "azure-data-factory-creating-and-managing-data-flows",
+          "name": "Creating and Managing Data Flows",
+          "level": "intermediate"
+        },
+        {
+          "id": "azure-data-factory-designing-and-implementing-data-pipelines",
+          "name": "Designing and Implementing Data Pipelines",
+          "level": "intermediate"
+        },
+        {
+          "id": "azure-data-factory-using-azure-data-factory-for-etl-processes",
+          "name": "Using Azure Data Factory for ETL Processes",
+          "level": "intermediate"
+        },
+        {
+          "id": "azure-data-factory-advanced-data-transformation-techniques",
+          "name": "Advanced Data Transformation Techniques",
+          "level": "advanced"
+        },
+        {
+          "id": "azure-data-factory-monitoring-and-troubleshooting-azure-data-factory",
+          "name": "Monitoring and Troubleshooting Azure Data Factory",
+          "level": "advanced"
+        },
+        {
+          "id": "azure-data-factory-integration-with-other-azure-services",
+          "name": "Integration with Other Azure Services",
+          "level": "advanced"
+        }
+      ]
+    },
+    "eks": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "eks-eks-cluster-creation",
+          "name": "EKS Cluster Creation",
+          "level": "beginner"
+        },
+        {
+          "id": "eks-eks-node-group-management",
+          "name": "EKS Node Group Management",
+          "level": "intermediate"
+        },
+        {
+          "id": "eks-eks-service-and-ingress-configuration",
+          "name": "EKS Service and Ingress Configuration",
+          "level": "intermediate"
+        },
+        {
+          "id": "eks-eks-iam-roles-and-policies",
+          "name": "EKS IAM Roles and Policies",
+          "level": "intermediate"
+        },
+        {
+          "id": "eks-eks-network-policies-and-security",
+          "name": "EKS Network Policies and Security",
+          "level": "advanced"
+        },
+        {
+          "id": "eks-eks-backup-and-restore-strategies",
+          "name": "EKS Backup and Restore Strategies",
+          "level": "advanced"
+        },
+        {
+          "id": "eks-eks-monitoring-and-logging",
+          "name": "EKS Monitoring and Logging",
+          "level": "advanced"
+        }
+      ]
+    },
+    "vpc": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "vpc-understanding-vpc-basics",
+          "name": "Understanding VPC Basics",
+          "level": "beginner"
+        },
+        {
+          "id": "vpc-creating-and-configuring-vpcs",
+          "name": "Creating and Configuring VPCs",
+          "level": "intermediate"
+        },
+        {
+          "id": "vpc-setting-up-network-acls-and-security-groups",
+          "name": "Setting Up Network ACLs and Security Groups",
+          "level": "intermediate"
+        },
+        {
+          "id": "vpc-routing-and-subnet-management-in-vpc",
+          "name": "Routing and Subnet Management in VPC",
+          "level": "intermediate"
+        },
+        {
+          "id": "vpc-advanced-vpc-networking-and-integration",
+          "name": "Advanced VPC Networking and Integration",
+          "level": "advanced"
+        },
+        {
+          "id": "vpc-troubleshooting-vpc-issues",
+          "name": "Troubleshooting VPC Issues",
+          "level": "advanced"
+        }
+      ]
+    },
+    "faiss": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "faiss-introduction-to-faiss",
+          "name": "Introduction to FAISS",
+          "level": "beginner"
+        },
+        {
+          "id": "faiss-indexing-techniques-in-faiss",
+          "name": "Indexing Techniques in FAISS",
+          "level": "intermediate"
+        },
+        {
+          "id": "faiss-querying-and-searching-with-faiss",
+          "name": "Querying and Searching with FAISS",
+          "level": "intermediate"
+        },
+        {
+          "id": "faiss-customizing-indexes-in-faiss",
+          "name": "Customizing Indexes in FAISS",
+          "level": "advanced"
+        },
+        {
+          "id": "faiss-optimizing-faiss-performance",
+          "name": "Optimizing FAISS Performance",
+          "level": "advanced"
+        },
+        {
+          "id": "faiss-advanced-use-cases-of-faiss",
+          "name": "Advanced Use Cases of FAISS",
+          "level": "advanced"
+        }
+      ]
+    },
+    "pinecone": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "pinecone-introduction-to-pinecone",
+          "name": "Introduction to Pinecone",
+          "level": "beginner"
+        },
+        {
+          "id": "pinecone-setting-up-pinecone-environment",
+          "name": "Setting Up Pinecone Environment",
+          "level": "beginner"
+        },
+        {
+          "id": "pinecone-understanding-pinecone-indexes",
+          "name": "Understanding Pinecone Indexes",
+          "level": "intermediate"
+        },
+        {
+          "id": "pinecone-working-with-pinecone-vectors-and-queries",
+          "name": "Working with Pinecone Vectors and Queries",
+          "level": "intermediate"
+        },
+        {
+          "id": "pinecone-pinecone-api-and-sdks",
+          "name": "Pinecone API and SDKs",
+          "level": "intermediate"
+        },
+        {
+          "id": "pinecone-advanced-pinecone-features-and-best-practices",
+          "name": "Advanced Pinecone Features and Best Practices",
+          "level": "advanced"
+        },
+        {
+          "id": "pinecone-integrating-pinecone-with-machine-learning-models",
+          "name": "Integrating Pinecone with Machine Learning Models",
+          "level": "advanced"
+        }
+      ]
+    },
+    "rds": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "rds-understanding-rds-basics",
+          "name": "Understanding RDS Basics",
+          "level": "beginner"
+        },
+        {
+          "id": "rds-setting-up-and-configuring-rds-instances",
+          "name": "Setting Up and Configuring RDS Instances",
+          "level": "beginner"
+        },
+        {
+          "id": "rds-managing-rds-security-groups-and-network-access",
+          "name": "Managing RDS Security Groups and Network Access",
+          "level": "intermediate"
+        },
+        {
+          "id": "rds-working-with-rds-snapshots-and-backups",
+          "name": "Working with RDS Snapshots and Backups",
+          "level": "intermediate"
+        },
+        {
+          "id": "rds-optimizing-rds-performance-and-scaling",
+          "name": "Optimizing RDS Performance and Scaling",
+          "level": "advanced"
+        },
+        {
+          "id": "rds-implementing-rds-multi-az-deployments",
+          "name": "Implementing RDS Multi-AZ Deployments",
+          "level": "advanced"
+        },
+        {
+          "id": "rds-troubleshooting-common-rds-issues",
+          "name": "Troubleshooting Common RDS Issues",
+          "level": "advanced"
+        }
+      ]
+    },
+    "datadog": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "datadog-getting-started-with-datadog",
+          "name": "Getting Started with Datadog",
+          "level": "beginner"
+        },
+        {
+          "id": "datadog-monitoring-and-alerting-in-datadog",
+          "name": "Monitoring and Alerting in Datadog",
+          "level": "intermediate"
+        },
+        {
+          "id": "datadog-custom-dashboards-and-visualizations-in-datadog",
+          "name": "Custom Dashboards and Visualizations in Datadog",
+          "level": "intermediate"
+        },
+        {
+          "id": "datadog-configuration-and-customization-of-datadog-agents",
+          "name": "Configuration and Customization of Datadog Agents",
+          "level": "intermediate"
+        },
+        {
+          "id": "datadog-integrations-and-api-usage-in-datadog",
+          "name": "Integrations and API Usage in Datadog",
+          "level": "advanced"
+        },
+        {
+          "id": "datadog-aiops-and-machine-learning-in-datadog",
+          "name": "AIOps and Machine Learning in Datadog",
+          "level": "advanced"
+        },
+        {
+          "id": "datadog-troubleshooting-and-best-practices-in-datadog",
+          "name": "Troubleshooting and Best Practices in Datadog",
+          "level": "advanced"
+        }
+      ]
+    },
+    "weaviate": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "weaviate-introduction-to-weaviate",
+          "name": "Introduction to Weaviate",
+          "level": "beginner"
+        },
+        {
+          "id": "weaviate-setting-up-and-configuring-weaviate",
+          "name": "Setting Up and Configuring Weaviate",
+          "level": "beginner"
+        },
+        {
+          "id": "weaviate-understanding-schema-design-in-weaviate",
+          "name": "Understanding Schema Design in Weaviate",
+          "level": "intermediate"
+        },
+        {
+          "id": "weaviate-querying-data-with-graphql-in-weaviate",
+          "name": "Querying Data with GraphQL in Weaviate",
+          "level": "intermediate"
+        },
+        {
+          "id": "weaviate-implementing-vector-search-with-weaviate",
+          "name": "Implementing Vector Search with Weaviate",
+          "level": "advanced"
+        },
+        {
+          "id": "weaviate-customizing-weaviate-with-plugins",
+          "name": "Customizing Weaviate with Plugins",
+          "level": "advanced"
+        },
+        {
+          "id": "weaviate-securing-weaviate",
+          "name": "Securing Weaviate",
+          "level": "advanced"
+        }
+      ]
+    },
+    "argocd": {
+      "roadmap_url": "",
+      "references": [],
+      "subtopics": [
+        {
+          "id": "argocd-basic-concepts-of-argocd",
+          "name": "Basic Concepts of ArgoCD",
+          "level": "beginner"
+        },
+        {
+          "id": "argocd-application-and-repository-management",
+          "name": "Application and Repository Management",
+          "level": "beginner"
+        },
+        {
+          "id": "argocd-sync-strategies-and-policies",
+          "name": "Sync Strategies and Policies",
+          "level": "intermediate"
+        },
+        {
+          "id": "argocd-advanced-features-and-customization",
+          "name": "Advanced Features and Customization",
+          "level": "intermediate"
+        },
+        {
+          "id": "argocd-troubleshooting-and-debugging-argocd",
+          "name": "Troubleshooting and Debugging ArgoCD",
+          "level": "advanced"
+        },
+        {
+          "id": "argocd-best-practices-and-security-considerations",
+          "name": "Best Practices and Security Considerations",
+          "level": "advanced"
+        }
+      ]
     }
   }
 }

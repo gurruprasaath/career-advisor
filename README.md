@@ -91,11 +91,25 @@ dev proxy: `Invoke-RestMethod http://localhost:5173/api/health`.
   a frozen, dated snapshot of real postings (as of 2026-10-08), one file per role,
   so everything runs offline and results are reproducible. Live sources are
   optional: `JOB_PROVIDER=adzuna` (API keys in `.env`) or `JOB_PROVIDER=jobspy`.
-- `backend/app/data/skills_taxonomy.json` — curated ESCO-style taxonomy
-  (77 tech skills with aliases + prerequisite DAG). Extend with the full
-  ESCO download for the final evaluation.
-- `backend/app/data/courses_sample.json` — real, well-known free courses
-  (Coursera, freeCodeCamp, official docs, Kaggle Learn, …).
+- `backend/app/data/skills_taxonomy.json` and `skill_subtopics.json` — the skill
+  list (aliases, category, prerequisite DAG) and each skill's ordered sub-topics.
+  It grows from the postings: `skill_growth` proposes missing tools, you decide.
+- `backend/app/data/catalog/` — dated course catalog snapshots built by
+  `catalog_refresh` (Microsoft Learn, NPTEL, freeCodeCamp, YouTube), on top of
+  `courses_sample.json`. Pin one for the demo with `CATALOG_PIN`.
+
+### Keeping the data current (monthly, from `backend/`)
+
+1. `python -m scripts.refresh_snapshot --force` — new postings snapshot.
+2. `python -m app.core.skill_growth` — proposes skills the postings ask for and the
+   list lacks (about 15 minutes on the local model). Proposals, with evidence, go to
+   `app/data/skill_proposals.json`.
+3. In that file set each proposal's `"decision"` to `"add"` or `"reject"`; edit the
+   draft first if needed. Fix anything listed under `"problems"`.
+4. `python -m app.core.skill_growth --apply` — adds the approved skills; rejected
+   ones are remembered and never proposed again.
+5. `python -m app.core.catalog_refresh` — finds courses for the new skills.
+6. Restart the backend, run the tests, commit.
 
 ## API
 

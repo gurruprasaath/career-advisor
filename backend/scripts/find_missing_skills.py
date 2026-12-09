@@ -12,22 +12,18 @@ least one role's postings.
 Run from backend/:  .venv/Scripts/python -m scripts.find_missing_skills
 """
 import datetime
-import re
 from pathlib import Path
 
 import httpx
-from pydantic import BaseModel
 
 from app.config import get_settings
-from app.core.llm import chat_json
+from app.core.skill_growth import llm_terms, normalize, share
 from app.core.taxonomy import match_mention
 from app.providers import get_job_provider
 
 ESCO_API = "https://ec.europa.eu/esco/api"
 POSTINGS_PER_ROLE = 100
 LLM_SAMPLE = 30
-LLM_BATCH = 10
-DESC_CHARS = 1000
 KEEP_SHARE = 0.03
 MATCH_FLOOR = 0.6
 REPORT = Path(__file__).resolve().parents[2] / "docs" / "research" / "2026-09-taxonomy-expansion.md"
@@ -44,32 +40,6 @@ ESCO_OCCUPATIONS = {
     "Data Engineer": "http://data.europa.eu/esco/occupation/1562c7a3-c7d9-419d-b9b6-db26610bcf84",  # data warehouse designer
 }
 
-EXTRACT_PROMPT = """From the job descriptions below, list every distinct technology, tool, framework, platform, programming language or technical methodology that is named (e.g. "Snowflake", "Power BI", "Jenkins"). Use the name as written. No soft skills, no job titles.
-
-{descriptions}
-
-Return ONLY JSON: {{"terms": ["...", "..."]}}"""
-
-
-def normalize(term: str) -> str:
-    """'Python (computer programming)' -> 'Python'. Also normalizes Unicode hyphens and NBSP."""
-    # Convert Unicode hyphens (U+2010-U+2015, U+2212) to ASCII hyphen
-    term = re.sub(r"[‐-―−]", "-", term)
-    # Convert non-breaking spaces (U+00A0, U+202F) to regular space
-    term = re.sub(r"[  ]", " ", term)
-    # Strip parentheticals
-    term = re.sub(r"\s*\(.*?\)", "", term)
-    return term.strip()
-
-
-def share(term: str, descriptions: list[str]) -> float:
-    """Fraction of descriptions mentioning term as a whole word (case-insensitive)."""
-    if not descriptions:
-        return 0.0
-    pattern = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.IGNORECASE)
-    return sum(1 for d in descriptions if pattern.search(d)) / len(descriptions)
-
-
 def esco_skills(role: str) -> tuple[str, list[str]]:
     """('<occupation title> <uri>', essential + optional skill titles)."""
     if role not in ESCO_OCCUPATIONS:
@@ -81,21 +51,6 @@ def esco_skills(role: str) -> tuple[str, list[str]]:
     titles = [s["title"] for key in ("hasEssentialSkill", "hasOptionalSkill")
               for s in links.get(key, [])]
     return f"{detail['title']} <{uri}> (closest ESCO occupation)", titles
-
-
-class Terms(BaseModel):
-    terms: list[str] = []
-
-
-def llm_terms(descriptions: list[str]) -> list[str]:
-    terms: list[str] = []
-    for i in range(0, len(descriptions), LLM_BATCH):
-        batch = "\n---\n".join(d[:DESC_CHARS] for d in descriptions[i:i + LLM_BATCH])
-        try:
-            terms += chat_json(EXTRACT_PROMPT.format(descriptions=batch), Terms).terms
-        except ValueError as e:  # research script: log a batch with no valid JSON and keep going (LLMUnavailable aborts)
-            print(f"  LLM batch failed: {e}")
-    return terms
 
 
 def main() -> None:

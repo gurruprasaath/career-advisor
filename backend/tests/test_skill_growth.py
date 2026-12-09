@@ -109,3 +109,69 @@ def test_apply_bad_json_writes_nothing(tmp_data):
     with pytest.raises(json.JSONDecodeError):
         sg.apply()
     assert sg.TAXONOMY.read_bytes() == before
+
+# ---- propose ----
+
+from app.core.llm import LLMUnavailable  # noqa: E402
+
+def postings(n_with=4, n=20, term="zzflow"):
+    return {"Data Engineer": [{"id": f"p{i}", "description": f"We use {term} daily" if i < n_with else "SQL only"}
+                              for i in range(n)]}
+
+
+@pytest.fixture
+def fake_llm(tmp_data, monkeypatch):
+    write([], rejected=["it"])
+    monkeypatch.setattr(sg, "match_mention", lambda t: ("python", 1.0) if t.lower() == "python" else None)
+    monkeypatch.setattr(sg, "check_link", lambda client, url: "dead")
+    monkeypatch.setattr(sg, "chat_json", lambda prompt, schema: schema(
+        name="Zzflow", aliases=["zz flow", "zzflow"], category="data-engineering",
+        prerequisites=["python", "nonexistent"], roadmap_slug="zzflow",
+        subtopics=[{"name": n, "level": lv} for n, lv in [
+            ("Models", "beginner"), ("Tests & docs", "intermediate"), ("Models", "beginner"),
+            ("Incremental models", "advanced")]]))
+    return monkeypatch
+
+
+def test_propose_filters_known_rejected_rare_and_waiting(fake_llm):
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Python", "zzflow", "Airbyte", "IT"])
+    assert sg.propose(postings(), client=object()) == 0
+    props = read(sg.PROPOSALS)["proposals"]
+    assert [p["term"] for p in props] == ["zzflow"]
+    assert props[0]["evidence"] == {"share": {"Data Engineer": 0.2}, "postings": ["p0", "p1", "p2", "p3"]}
+    assert props[0]["decision"] == ""
+    sg.propose(postings(), client=object())
+    assert len(read(sg.PROPOSALS)["proposals"]) == 1  # already waiting: not proposed twice
+
+
+def test_draft_cleans_llm_output(fake_llm):
+    skill, subs = sg.draft("zzflow", {"python", "sql"}, client=object())
+    assert skill["id"] == "zzflow" and skill["prerequisites"] == ["python"] and skill["aliases"] == ["zz flow"]
+    ids = [t["id"] for t in subs["subtopics"]]
+    assert len(set(ids)) == len(ids) and all(i.startswith("zzflow-") for i in ids)
+    assert [t["level"] for t in subs["subtopics"]] == ["beginner", "beginner", "intermediate", "advanced"]
+    assert subs["roadmap_url"] == ""
+    fake_llm.setattr(sg, "check_link", lambda client, url: "alive")
+    assert sg.draft("zzflow", set(), client=object())[1]["roadmap_url"] == "https://roadmap.sh/zzflow"
+    assert sg.problems(skill, subs, read(sg.TAXONOMY)["skills"]) == []
+
+
+def test_propose_cap_keeps_highest_share(fake_llm):
+    terms = [f"tool{i}" for i in range(20)]
+    posts = {"Data Engineer": [{"id": f"p{i}", "description": " ".join(terms[:i + 1])} for i in range(20)]}
+    fake_llm.setattr(sg, "llm_terms", lambda descs: terms)
+    fake_llm.setattr(sg, "draft", lambda term, known, client: (
+        {"id": term, "name": term, "aliases": [], "category": "devops-cloud", "prerequisites": []},
+        {"roadmap_url": "", "references": [], "subtopics": []}))
+    sg.propose(posts, client=object())
+    kept = [p["term"] for p in read(sg.PROPOSALS)["proposals"]]
+    assert len(kept) == sg.MAX_PROPOSALS and set(kept) == set(terms[:15])  # tool0 is in every posting
+
+
+def test_propose_llm_down_writes_nothing(fake_llm):
+    def down(descs):
+        raise LLMUnavailable("ollama is not running")
+    fake_llm.setattr(sg, "llm_terms", down)
+    before = sg.PROPOSALS.read_bytes()
+    assert sg.propose(postings(), client=object()) == 1
+    assert sg.PROPOSALS.read_bytes() == before

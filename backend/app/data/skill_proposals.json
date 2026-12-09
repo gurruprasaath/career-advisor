@@ -1,1 +1,918 @@
-{"rejected": [], "added": [], "proposals": []}
+{
+  "rejected": [],
+  "added": [],
+  "proposals": [
+    {
+      "term": "CloudWatch",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Engineer": 0.04,
+          "Data Scientist": 0.02,
+          "DevOps Engineer": 0.3,
+          "Full-Stack Developer": 0.06
+        },
+        "postings": [
+          "jobspy-9ca782e141028290",
+          "jobspy-65ce7ab8aa3b3517",
+          "jobspy-4eb9031807a11273",
+          "jobspy-b52667e5fcbdfab4",
+          "jobspy-8a390fe18263044b"
+        ]
+      },
+      "skill": {
+        "id": "cloudwatch",
+        "name": "CloudWatch",
+        "aliases": [],
+        "category": "devops-cloud",
+        "prerequisites": [
+          "aws",
+          "monitoring",
+          "kubernetes"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "cloudwatch-understanding-cloudwatch-metrics",
+            "name": "Understanding CloudWatch Metrics",
+            "level": "beginner"
+          },
+          {
+            "id": "cloudwatch-setting-up-alarms-and-notifications",
+            "name": "Setting Up Alarms and Notifications",
+            "level": "intermediate"
+          },
+          {
+            "id": "cloudwatch-monitoring-aws-resources-with-cloudwatch",
+            "name": "Monitoring AWS Resources with CloudWatch",
+            "level": "intermediate"
+          },
+          {
+            "id": "cloudwatch-custom-metrics-and-dimensions",
+            "name": "Custom Metrics and Dimensions",
+            "level": "advanced"
+          },
+          {
+            "id": "cloudwatch-log-management-with-cloudwatch-logs",
+            "name": "Log Management with CloudWatch Logs",
+            "level": "advanced"
+          },
+          {
+            "id": "cloudwatch-cloudwatch-events-and-rules",
+            "name": "CloudWatch Events and Rules",
+            "level": "advanced"
+          },
+          {
+            "id": "cloudwatch-integrating-cloudwatch-with-other-aws-services",
+            "name": "Integrating CloudWatch with Other AWS Services",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "OpenAI",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Cybersecurity Analyst": 0.02,
+          "Data Engineer": 0.02,
+          "Data Scientist": 0.08,
+          "DevOps Engineer": 0.02,
+          "Full-Stack Developer": 0.12,
+          "ML Engineer": 0.28
+        },
+        "postings": [
+          "jobspy-8c24b8c500edb48b",
+          "jobspy-075a286c9b243108",
+          "jobspy-c3ac971f26c4cd33",
+          "jobspy-cbcd9f1fb92fb432",
+          "jobspy-890708ca80d2ea1f"
+        ]
+      },
+      "skill": {
+        "id": "openai",
+        "name": "OpenAI",
+        "aliases": [],
+        "category": "programming",
+        "prerequisites": [
+          "python",
+          "nlp"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "openai-introduction-to-openai",
+            "name": "Introduction to OpenAI",
+            "level": "beginner"
+          },
+          {
+            "id": "openai-api-basics",
+            "name": "API Basics",
+            "level": "beginner"
+          },
+          {
+            "id": "openai-natural-language-processing-with-openai",
+            "name": "Natural Language Processing with OpenAI",
+            "level": "intermediate"
+          },
+          {
+            "id": "openai-customizing-models",
+            "name": "Customizing Models",
+            "level": "intermediate"
+          },
+          {
+            "id": "openai-integration-with-applications",
+            "name": "Integration with Applications",
+            "level": "advanced"
+          },
+          {
+            "id": "openai-advanced-api-features",
+            "name": "Advanced API Features",
+            "level": "advanced"
+          },
+          {
+            "id": "openai-security-and-compliance",
+            "name": "Security and Compliance",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "LlamaIndex",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Scientist": 0.04,
+          "Full-Stack Developer": 0.02,
+          "ML Engineer": 0.26
+        },
+        "postings": [
+          "jobspy-86d7d47694db5862",
+          "jobspy-a20e5df8ee1de87d",
+          "jobspy-121e7f9355ecae42",
+          "jobspy-f4da9edfb04f8a15",
+          "jobspy-d03cfcf4cca91de3"
+        ]
+      },
+      "skill": {
+        "id": "llamaindex",
+        "name": "LlamaIndex",
+        "aliases": [],
+        "category": "programming",
+        "prerequisites": [
+          "python",
+          "nlp",
+          "ml-fundamentals"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "llamaindex-introduction-to-llamaindex",
+            "name": "Introduction to LlamaIndex",
+            "level": "beginner"
+          },
+          {
+            "id": "llamaindex-building-basic-queries-with-llamaindex",
+            "name": "Building Basic Queries with LlamaIndex",
+            "level": "beginner"
+          },
+          {
+            "id": "llamaindex-advanced-querying-techniques",
+            "name": "Advanced Querying Techniques",
+            "level": "intermediate"
+          },
+          {
+            "id": "llamaindex-customizing-llamaindex-for-specific-use-cases",
+            "name": "Customizing LlamaIndex for Specific Use Cases",
+            "level": "intermediate"
+          },
+          {
+            "id": "llamaindex-integration-with-other-tools-and-services",
+            "name": "Integration with Other Tools and Services",
+            "level": "advanced"
+          },
+          {
+            "id": "llamaindex-performance-optimization-and-scaling",
+            "name": "Performance Optimization and Scaling",
+            "level": "advanced"
+          },
+          {
+            "id": "llamaindex-security-and-privacy-considerations",
+            "name": "Security and Privacy Considerations",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "Secrets Management",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.26,
+          "Full-Stack Developer": 0.02
+        },
+        "postings": [
+          "jobspy-0a2d10055f254554",
+          "jobspy-c5f71bd4f96c0200",
+          "jobspy-11cb0b06b81875da",
+          "jobspy-b3e8f1ff99c04725",
+          "jobspy-2d475080f25d3c2b"
+        ]
+      },
+      "skill": {
+        "id": "secrets-management",
+        "name": "Secrets Management",
+        "aliases": [],
+        "category": "security-compliance",
+        "prerequisites": [
+          "aws",
+          "cryptography",
+          "cloud-security"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "secrets-management-understanding-secrets-management-concepts",
+            "name": "Understanding Secrets Management Concepts",
+            "level": "beginner"
+          },
+          {
+            "id": "secrets-management-implementing-secrets-management-in-aws",
+            "name": "Implementing Secrets Management in AWS",
+            "level": "intermediate"
+          },
+          {
+            "id": "secrets-management-using-hashicorp-vault-for-secrets-management",
+            "name": "Using HashiCorp Vault for Secrets Management",
+            "level": "intermediate"
+          },
+          {
+            "id": "secrets-management-securing-secrets-with-encryption",
+            "name": "Securing Secrets with Encryption",
+            "level": "intermediate"
+          },
+          {
+            "id": "secrets-management-best-practices-for-secrets-management",
+            "name": "Best Practices for Secrets Management",
+            "level": "advanced"
+          },
+          {
+            "id": "secrets-management-integrating-secrets-management-with-ci-cd-pipelines",
+            "name": "Integrating Secrets Management with CI/CD Pipelines",
+            "level": "advanced"
+          },
+          {
+            "id": "secrets-management-compliance-and-auditing-in-secrets-management",
+            "name": "Compliance and Auditing in Secrets Management",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": [
+        "unknown category 'security-compliance'"
+      ]
+    },
+    {
+      "term": "Angular",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.04,
+          "Full-Stack Developer": 0.24
+        },
+        "postings": [
+          "jobspy-af99fabc7a61ded8",
+          "jobspy-be4a10467a81024f",
+          "jobspy-4d42fd3d2dda7152",
+          "jobspy-c0a6212a8d6e5654",
+          "jobspy-7dfdb37ae78c076f"
+        ]
+      },
+      "skill": {
+        "id": "angular",
+        "name": "Angular",
+        "aliases": [],
+        "category": "web-frontend",
+        "prerequisites": [
+          "javascript",
+          "html-css",
+          "typescript"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "https://roadmap.sh/angular",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "angular-html-and-css-basics",
+            "name": "HTML and CSS Basics",
+            "level": "beginner"
+          },
+          {
+            "id": "angular-javascript-fundamentals",
+            "name": "JavaScript Fundamentals",
+            "level": "beginner"
+          },
+          {
+            "id": "angular-understanding-angular-components",
+            "name": "Understanding Angular Components",
+            "level": "intermediate"
+          },
+          {
+            "id": "angular-routing-and-navigation-in-angular",
+            "name": "Routing and Navigation in Angular",
+            "level": "intermediate"
+          },
+          {
+            "id": "angular-services-and-dependency-injection",
+            "name": "Services and Dependency Injection",
+            "level": "advanced"
+          },
+          {
+            "id": "angular-form-handling-and-validation",
+            "name": "Form Handling and Validation",
+            "level": "advanced"
+          },
+          {
+            "id": "angular-testing-angular-applications",
+            "name": "Testing Angular Applications",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "VPC",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.22
+        },
+        "postings": [
+          "jobspy-9ca782e141028290",
+          "jobspy-65ce7ab8aa3b3517",
+          "jobspy-4eb9031807a11273",
+          "jobspy-b52667e5fcbdfab4",
+          "jobspy-8a390fe18263044b"
+        ]
+      },
+      "skill": {
+        "id": "vpc-virtual-private-cloud",
+        "name": "VPC (Virtual Private Cloud)",
+        "aliases": [],
+        "category": "devops-cloud",
+        "prerequisites": [
+          "aws",
+          "kubernetes",
+          "network-security"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "vpc-virtual-private-cloud-understanding-vpc-basics",
+            "name": "Understanding VPC Basics",
+            "level": "beginner"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-creating-and-configuring-vpcs",
+            "name": "Creating and Configuring VPCs",
+            "level": "intermediate"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-security-groups-and-network-acls",
+            "name": "Security Groups and Network ACLs",
+            "level": "intermediate"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-route-tables-and-subnets",
+            "name": "Route Tables and Subnets",
+            "level": "intermediate"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-connecting-vpcs-with-peering",
+            "name": "Connecting VPCs with Peering",
+            "level": "advanced"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-implementing-vpc-flow-logs",
+            "name": "Implementing VPC Flow Logs",
+            "level": "advanced"
+          },
+          {
+            "id": "vpc-virtual-private-cloud-optimizing-vpc-for-performance",
+            "name": "Optimizing VPC for Performance",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "FAISS",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Scientist": 0.04,
+          "ML Engineer": 0.2
+        },
+        "postings": [
+          "jobspy-cbcd9f1fb92fb432",
+          "jobspy-86d7d47694db5862",
+          "jobspy-121e7f9355ecae42",
+          "jobspy-f4da9edfb04f8a15",
+          "jobspy-6bf64e7c28bb6ec6"
+        ]
+      },
+      "skill": {
+        "id": "faiss",
+        "name": "FAISS",
+        "aliases": [],
+        "category": "machine-learning",
+        "prerequisites": [
+          "python",
+          "numpy",
+          "scikit-learn"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "faiss-understanding-indexing-and-search-algorithms",
+            "name": "Understanding Indexing and Search Algorithms",
+            "level": "beginner"
+          },
+          {
+            "id": "faiss-implementing-faiss-for-vector-similarity-search",
+            "name": "Implementing FAISS for Vector Similarity Search",
+            "level": "intermediate"
+          },
+          {
+            "id": "faiss-comparing-faiss-with-other-similarity-search-libraries",
+            "name": "Comparing FAISS with Other Similarity Search Libraries",
+            "level": "intermediate"
+          },
+          {
+            "id": "faiss-optimizing-faiss-for-large-scale-applications",
+            "name": "Optimizing FAISS for Large-Scale Applications",
+            "level": "advanced"
+          },
+          {
+            "id": "faiss-integrating-faiss-with-machine-learning-pipelines",
+            "name": "Integrating FAISS with Machine Learning Pipelines",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "Pinecone",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Engineer": 0.02,
+          "Data Scientist": 0.04,
+          "Full-Stack Developer": 0.02,
+          "ML Engineer": 0.2
+        },
+        "postings": [
+          "jobspy-228826deb3a875c3",
+          "jobspy-cbcd9f1fb92fb432",
+          "jobspy-86d7d47694db5862",
+          "jobspy-121e7f9355ecae42",
+          "jobspy-f4da9edfb04f8a15"
+        ]
+      },
+      "skill": {
+        "id": "pinecone",
+        "name": "Pinecone",
+        "aliases": [],
+        "category": "data-engineering",
+        "prerequisites": [
+          "python",
+          "aws",
+          "docker"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "pinecone-introduction-to-pinecone",
+            "name": "Introduction to Pinecone",
+            "level": "beginner"
+          },
+          {
+            "id": "pinecone-setting-up-pinecone",
+            "name": "Setting Up Pinecone",
+            "level": "beginner"
+          },
+          {
+            "id": "pinecone-creating-and-managing-vectors",
+            "name": "Creating and Managing Vectors",
+            "level": "intermediate"
+          },
+          {
+            "id": "pinecone-indexing-and-querying-vectors",
+            "name": "Indexing and Querying Vectors",
+            "level": "intermediate"
+          },
+          {
+            "id": "pinecone-integration-with-databases-and-apis",
+            "name": "Integration with Databases and APIs",
+            "level": "advanced"
+          },
+          {
+            "id": "pinecone-optimizing-performance-and-cost",
+            "name": "Optimizing Performance and Cost",
+            "level": "advanced"
+          },
+          {
+            "id": "pinecone-security-and-compliance",
+            "name": "Security and Compliance",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "RDS",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Engineer": 0.06,
+          "DevOps Engineer": 0.2,
+          "Full-Stack Developer": 0.06,
+          "ML Engineer": 0.02
+        },
+        "postings": [
+          "jobspy-9ca782e141028290",
+          "jobspy-65ce7ab8aa3b3517",
+          "jobspy-4eb9031807a11273",
+          "jobspy-b52667e5fcbdfab4",
+          "jobspy-8a390fe18263044b"
+        ]
+      },
+      "skill": {
+        "id": "rds-relational-database-service",
+        "name": "RDS (Relational Database Service)",
+        "aliases": [],
+        "category": "data-engineering",
+        "prerequisites": [
+          "sql",
+          "aws",
+          "cloud-security"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "rds-relational-database-service-setting-up-rds-instances",
+            "name": "Setting up RDS instances",
+            "level": "beginner"
+          },
+          {
+            "id": "rds-relational-database-service-configuring-rds-security-groups",
+            "name": "Configuring RDS security groups",
+            "level": "intermediate"
+          },
+          {
+            "id": "rds-relational-database-service-managing-rds-backups-and-snapshots",
+            "name": "Managing RDS backups and snapshots",
+            "level": "intermediate"
+          },
+          {
+            "id": "rds-relational-database-service-optimizing-rds-performance",
+            "name": "Optimizing RDS performance",
+            "level": "advanced"
+          },
+          {
+            "id": "rds-relational-database-service-implementing-rds-read-replicas",
+            "name": "Implementing RDS read replicas",
+            "level": "advanced"
+          },
+          {
+            "id": "rds-relational-database-service-monitoring-rds-performance-and-metrics",
+            "name": "Monitoring RDS performance and metrics",
+            "level": "advanced"
+          },
+          {
+            "id": "rds-relational-database-service-scaling-rds-resources",
+            "name": "Scaling RDS resources",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "Datadog",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.16,
+          "ML Engineer": 0.02
+        },
+        "postings": [
+          "jobspy-0a2d10055f254554",
+          "jobspy-9ca782e141028290",
+          "jobspy-107fbe3e8e1081de",
+          "jobspy-812da8bbc36d2faa",
+          "jobspy-c083a3bce7a1e9c9"
+        ]
+      },
+      "skill": {
+        "id": "datadog",
+        "name": "Datadog",
+        "aliases": [],
+        "category": "monitoring",
+        "prerequisites": [
+          "monitoring",
+          "kubernetes",
+          "docker"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "datadog-setting-up-datadog-agent",
+            "name": "Setting up Datadog Agent",
+            "level": "beginner"
+          },
+          {
+            "id": "datadog-monitoring-infrastructure-metrics",
+            "name": "Monitoring Infrastructure Metrics",
+            "level": "intermediate"
+          },
+          {
+            "id": "datadog-configuring-service-checks",
+            "name": "Configuring Service Checks",
+            "level": "intermediate"
+          },
+          {
+            "id": "datadog-creating-custom-dashboards",
+            "name": "Creating Custom Dashboards",
+            "level": "intermediate"
+          },
+          {
+            "id": "datadog-integrating-with-apm-and-tracing",
+            "name": "Integrating with APM and Tracing",
+            "level": "advanced"
+          },
+          {
+            "id": "datadog-implementing-anomaly-detection",
+            "name": "Implementing Anomaly Detection",
+            "level": "advanced"
+          },
+          {
+            "id": "datadog-setting-up-alerting-and-notifications",
+            "name": "Setting Up Alerting and Notifications",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": [
+        "unknown category 'monitoring'"
+      ]
+    },
+    {
+      "term": "Weaviate",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "Data Engineer": 0.02,
+          "Data Scientist": 0.04,
+          "ML Engineer": 0.16
+        },
+        "postings": [
+          "jobspy-228826deb3a875c3",
+          "jobspy-cbcd9f1fb92fb432",
+          "jobspy-86d7d47694db5862",
+          "jobspy-f4da9edfb04f8a15",
+          "jobspy-cba67082b154f093"
+        ]
+      },
+      "skill": {
+        "id": "weaviate",
+        "name": "Weaviate",
+        "aliases": [],
+        "category": "data-engineering",
+        "prerequisites": [
+          "graphql",
+          "kubernetes",
+          "docker"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "weaviate-introduction-to-weaviate",
+            "name": "Introduction to Weaviate",
+            "level": "beginner"
+          },
+          {
+            "id": "weaviate-setting-up-weaviate",
+            "name": "Setting Up Weaviate",
+            "level": "beginner"
+          },
+          {
+            "id": "weaviate-understanding-schema-design",
+            "name": "Understanding Schema Design",
+            "level": "intermediate"
+          },
+          {
+            "id": "weaviate-querying-with-graphql",
+            "name": "Querying with GraphQL",
+            "level": "intermediate"
+          },
+          {
+            "id": "weaviate-indexing-and-vector-search",
+            "name": "Indexing and Vector Search",
+            "level": "advanced"
+          },
+          {
+            "id": "weaviate-security-and-authentication",
+            "name": "Security and Authentication",
+            "level": "advanced"
+          },
+          {
+            "id": "weaviate-deployment-and-scaling",
+            "name": "Deployment and Scaling",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "ArgoCD",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.14
+        },
+        "postings": [
+          "jobspy-0a2d10055f254554",
+          "jobspy-11cb0b06b81875da",
+          "jobspy-bfead902c49de772",
+          "jobspy-194cac08c99b01ed",
+          "jobspy-9d5044e50bb5e2dc"
+        ]
+      },
+      "skill": {
+        "id": "argocd",
+        "name": "ArgoCD",
+        "aliases": [],
+        "category": "devops-cloud",
+        "prerequisites": [
+          "kubernetes",
+          "cicd",
+          "git"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "argocd-gitops-fundamentals",
+            "name": "GitOps Fundamentals",
+            "level": "beginner"
+          },
+          {
+            "id": "argocd-argocd-architecture-and-concepts",
+            "name": "ArgoCD Architecture and Concepts",
+            "level": "beginner"
+          },
+          {
+            "id": "argocd-kubernetes-clusters-and-namespaces",
+            "name": "Kubernetes Clusters and Namespaces",
+            "level": "intermediate"
+          },
+          {
+            "id": "argocd-sync-strategies-and-best-practices",
+            "name": "Sync Strategies and Best Practices",
+            "level": "intermediate"
+          },
+          {
+            "id": "argocd-advanced-features-and-customizations",
+            "name": "Advanced Features and Customizations",
+            "level": "advanced"
+          },
+          {
+            "id": "argocd-integration-with-ci-cd-pipelines",
+            "name": "Integration with CI/CD Pipelines",
+            "level": "advanced"
+          },
+          {
+            "id": "argocd-security-and-access-control",
+            "name": "Security and Access Control",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "term": "Helm",
+      "decision": "",
+      "evidence": {
+        "share": {
+          "DevOps Engineer": 0.14
+        },
+        "postings": [
+          "jobspy-571011c3c67ebbf1",
+          "jobspy-11cb0b06b81875da",
+          "jobspy-2d475080f25d3c2b",
+          "jobspy-9d5044e50bb5e2dc",
+          "jobspy-812da8bbc36d2faa"
+        ]
+      },
+      "skill": {
+        "id": "helm",
+        "name": "Helm",
+        "aliases": [],
+        "category": "devops-cloud",
+        "prerequisites": [
+          "kubernetes",
+          "bash",
+          "cicd"
+        ]
+      },
+      "subtopics": {
+        "roadmap_url": "",
+        "references": [],
+        "subtopics": [
+          {
+            "id": "helm-understanding-kubernetes",
+            "name": "Understanding Kubernetes",
+            "level": "beginner"
+          },
+          {
+            "id": "helm-installing-and-configuring-helm",
+            "name": "Installing and Configuring Helm",
+            "level": "beginner"
+          },
+          {
+            "id": "helm-creating-and-managing-helm-charts",
+            "name": "Creating and Managing Helm Charts",
+            "level": "intermediate"
+          },
+          {
+            "id": "helm-deploying-applications-with-helm",
+            "name": "Deploying Applications with Helm",
+            "level": "intermediate"
+          },
+          {
+            "id": "helm-advanced-helm-features-and-best-practices",
+            "name": "Advanced Helm Features and Best Practices",
+            "level": "advanced"
+          },
+          {
+            "id": "helm-helm-and-ci-cd-pipelines",
+            "name": "Helm and CI/CD Pipelines",
+            "level": "advanced"
+          },
+          {
+            "id": "helm-troubleshooting-helm-deployments",
+            "name": "Troubleshooting Helm Deployments",
+            "level": "advanced"
+          }
+        ]
+      },
+      "problems": []
+    }
+  ]
+}

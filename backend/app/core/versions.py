@@ -7,7 +7,7 @@ from ..config import get_settings
 from ..providers import get_job_provider
 
 _DATA = Path(__file__).resolve().parent.parent / "data"
-_TAXONOMY_FILES = ("skills_taxonomy.json", "skill_subtopics.json", "courses_sample.json")
+_TAXONOMY_FILES = ("skills_taxonomy.json", "skill_subtopics.json")  # + the active catalog files
 # (module, constant) in fixed order; changing it changes every hash.
 _PROMPTS = (
     ("profile_agent", "EXTRACT_PROMPT"), ("review_agent", "REVIEW_PROMPT"),
@@ -29,9 +29,10 @@ def prompt_version() -> str:
 
 @lru_cache
 def taxonomy_version() -> str:
+    from . import catalog
     h = hashlib.sha256()
-    for name in _TAXONOMY_FILES:
-        h.update((_DATA / name).read_bytes())
+    for path in [_DATA / n for n in _TAXONOMY_FILES] + [p for p in catalog.serving() if p]:
+        h.update(path.read_bytes())
     return h.hexdigest()[:12]
 
 

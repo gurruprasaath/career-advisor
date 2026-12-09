@@ -37,6 +37,14 @@ class Settings(BaseSettings):
                                     # isn't coupled together.
     youtube_api_key: str = ""
 
+    # Course catalog (app/core/catalog.py, app/core/catalog_refresh.py)
+    catalog_pin: str = ""              # "YYYY-MM-DD": use that snapshot instead of the newest
+    catalog_auto_refresh: bool = True  # refresh in the background at start-up when > 7 days old
+    catalog_youtube_budget: int = 60   # search.list calls per refresh (API allows 100/day)
+    # set by scripts/calibrate_catalog_threshold.py (eval/results/catalog_calibration.json)
+    catalog_threshold: float = 0.41  # seed recall 0.80, false-link rate 4.95% (2026-12-09)
+    catalog_margin: float = 0.02
+
     # Capped at 1 (not the more thorough 2) to keep the advisor pipeline's
     # worst case closer to ~6 sequential local-LLM calls than ~9 — the
     # verifier's hard rule-checks (prerequisite order, catalog grounding,

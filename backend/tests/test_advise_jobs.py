@@ -200,14 +200,13 @@ def test_real_graph_fails_and_is_not_cached_when_ollama_down(env, monkeypatch):
     the job must still fail (not cache a keyword-scan/template run)."""
     import httpx
 
-    from app.agents import market_agent, resource_curator_agent
+    from app.agents import market_agent
     from app.core import graph
     from app.providers.snapshot import SnapshotJobProvider
 
     client, Session = env
     monkeypatch.setattr(jobs, "stream_advisor", graph.stream_advisor)
     monkeypatch.setattr(market_agent, "get_job_provider", SnapshotJobProvider)
-    monkeypatch.setattr(resource_curator_agent, "search_youtube_videos", lambda *a, **k: [])
 
     def refused(*a, **k):
         raise httpx.ConnectError("connection refused")

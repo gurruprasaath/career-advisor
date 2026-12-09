@@ -14,7 +14,6 @@ failures cap the corresponding dimension regardless of LLM opinion.
 """
 import json
 import logging
-from urllib.parse import urlparse
 
 from ..config import get_settings
 from ..core.llm import LLMUnavailable, chat_json
@@ -62,11 +61,12 @@ def _hard_checks(path: LearningPath, gap_report: GapReport,
     catalog = with_fresh(courses_collection, lambda c: c.get())
     catalog_skill = dict(zip(catalog["ids"], [m["skill_id"] for m in catalog["metadatas"]]))
     for step in path.steps:
-        if not step.resources:
+        # a skill the catalog has no course for is the catalog's gap, not the plan's fault
+        if not step.resources and step.skill_id in catalog_skill.values():
             caps["groundedness"] = min(caps["groundedness"], 3.0)
             issues.append(f"No resources attached for '{step.skill_name}'.")
         for r in step.resources:
-            if catalog_skill.get(r.course_id) != step.skill_id and urlparse(r.url).hostname != "www.youtube.com":
+            if catalog_skill.get(r.course_id) != step.skill_id:  # YouTube included: it's in the catalog now
                 caps["groundedness"] = 1.0
                 issues.append(f"Resource '{r.title}' is not a catalog course for "
                               f"'{step.skill_name}' (possible hallucination).")

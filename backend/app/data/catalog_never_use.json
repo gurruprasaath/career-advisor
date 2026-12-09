@@ -1,0 +1,5 @@
+{
+ "_comment": "Courses the auto-refresh mapped to the wrong skill. Add an id from the catalog (data/catalog/courses_*.json) with the reason; it is dropped at the next start and never selected again.",
+ "nptel:106106197": "Foundations to Computer Systems Design is computer hardware, not system design (scaling, load balancing)",
+ "mslearn:learn.wwl.implement-polymorphic-behavior": "C# module, mapped to C++"
+}

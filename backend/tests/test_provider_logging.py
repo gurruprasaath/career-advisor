@@ -20,9 +20,10 @@ def test_youtube_error_log_omits_api_key(monkeypatch, caplog):
             response=resp)
 
     monkeypatch.setattr(youtube.requests, "get", fail)
-    with caplog.at_level(logging.DEBUG):
-        assert youtube.search_youtube_videos("python") == []
+    with caplog.at_level(logging.DEBUG), pytest.raises(RuntimeError) as err:
+        youtube.search_playlists("python")
     assert "SECRET" not in caplog.text and "403" in caplog.text
+    assert "SECRET" not in str(err.value) and err.value.__cause__ is None and err.value.__suppress_context__
 
 
 def test_adzuna_http_error_omits_app_key(monkeypatch):

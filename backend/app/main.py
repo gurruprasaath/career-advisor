@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 import io
 
 from .config import get_settings
-from .core import jobs, llm, versions
+from .core import catalog, catalog_refresh, jobs, llm, versions
 from .core.llm import chat_text, ollama_status
 from .core.vectorstore import repo_collection, reset_repo_collection, warm_up
 from .providers import get_job_provider, github, leetcode
@@ -51,6 +51,7 @@ async def lifespan(app: FastAPI):
     with database.SessionLocal() as db:
         interrupted = jobs.fail_interrupted(db)
     threading.Thread(target=llm.preload, daemon=True).start()
+    catalog_refresh.refresh_in_background()
     log.info("startup: db %.2fs, vector store %.2fs %s, taxonomy hash %.2fs; model preload started; "
              "%d interrupted analysis jobs marked failed",
              t1 - t0, t2 - t1, app.state.collection_counts, t3 - t2, interrupted)
@@ -84,6 +85,7 @@ def health():
         "prompt_version": versions.prompt_version(),
         "taxonomy_version": versions.taxonomy_version(),
         "snapshot": versions.snapshot_info(),
+        "catalog": catalog.info(),
         "collections": getattr(app.state, "collection_counts", {}),
     }
 

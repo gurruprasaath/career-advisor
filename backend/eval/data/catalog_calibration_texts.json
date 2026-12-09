@@ -1,0 +1,1806 @@
+{
+ "positives": [
+  {
+   "id": "course-001",
+   "skill_id": "python",
+   "text": "Python for Everybody Offered by University of Michigan. Learn to Program and Analyze Data with Python. Develop programs to gather, clean, analyze, and visualize ... Enroll for free."
+  },
+  {
+   "id": "course-002",
+   "skill_id": "python",
+   "text": "Official Python Tutorial Python is an easy to learn, powerful programming language. It has efficient high-level data structures and a simple but effective approach to object-oriented programming. Python\u2019s elegant syntax an..."
+  },
+  {
+   "id": "course-003",
+   "skill_id": "javascript",
+   "text": "JavaScript Algorithms and Data Structures"
+  },
+  {
+   "id": "course-004",
+   "skill_id": "javascript",
+   "text": "MDN JavaScript Guide The JavaScript Guide shows you how to use JavaScript and gives an overview of the language. If you need exhaustive information about a language feature, have a look at the"
+  },
+  {
+   "id": "course-005",
+   "skill_id": "typescript",
+   "text": "TypeScript Handbook Your first step to learn TypeScript"
+  },
+  {
+   "id": "course-006",
+   "skill_id": "java",
+   "text": "Java Programming and Software Engineering Fundamentals Offered by Duke University. Explore a Career as a Software Engineer. Learn the basics of programming and software development Enroll for free."
+  },
+  {
+   "id": "course-007",
+   "skill_id": "go",
+   "text": "A Tour of Go"
+  },
+  {
+   "id": "course-008",
+   "skill_id": "cpp",
+   "text": "C++ Tutorial"
+  },
+  {
+   "id": "course-009",
+   "skill_id": "bash",
+   "text": "The Linux Command Line & Shell Scripting LinuxCommand.org is a web site that helps users discover the power of the Linux command line."
+  },
+  {
+   "id": "course-010",
+   "skill_id": "r-lang",
+   "text": "R Programming Offered by Johns Hopkins University. In this course you will learn how to program in R and how to use R for effective data analysis. You ... Enroll for free."
+  },
+  {
+   "id": "course-011",
+   "skill_id": "html-css",
+   "text": "Responsive Web Design"
+  },
+  {
+   "id": "course-012",
+   "skill_id": "react",
+   "text": "React Official Tutorial The library for web and native user interfaces"
+  },
+  {
+   "id": "course-013",
+   "skill_id": "react",
+   "text": "Front End Development Libraries"
+  },
+  {
+   "id": "course-014",
+   "skill_id": "nextjs",
+   "text": "Next.js Learn Course Next.js by Vercel is the full-stack React framework for the web."
+  },
+  {
+   "id": "course-015",
+   "skill_id": "vue",
+   "text": "Vue.js Official Tutorial Vue.js - The Progressive JavaScript Framework"
+  },
+  {
+   "id": "course-016",
+   "skill_id": "tailwind",
+   "text": "Tailwind CSS Docs & Screencasts Installing Tailwind CSS as a Vite plugin is the most seamless way to integrate it with frameworks like Laravel, SvelteKit, React Router, Nuxt, and SolidJS."
+  },
+  {
+   "id": "course-017",
+   "skill_id": "state-management",
+   "text": "Redux Essentials"
+  },
+  {
+   "id": "course-018",
+   "skill_id": "web-accessibility",
+   "text": "Learn Accessibility An evergreen accessibility course and reference to level up your web development."
+  },
+  {
+   "id": "course-019",
+   "skill_id": "nodejs",
+   "text": "Node.js Official Learn Guides Node.js\u00ae is a free, open-source, cross-platform JavaScript runtime environment that lets developers create servers, web apps, command line tools and scripts."
+  },
+  {
+   "id": "course-020",
+   "skill_id": "nodejs",
+   "text": "Back End Development and APIs"
+  },
+  {
+   "id": "course-021",
+   "skill_id": "express",
+   "text": "Express Guide Learn how to define and use routes in Express.js applications, including route methods, route paths, parameters, typing requests and responses in TypeScript, and using Router for modular routing."
+  },
+  {
+   "id": "course-022",
+   "skill_id": "fastapi",
+   "text": "FastAPI Official Tutorial FastAPI framework, high performance, easy to learn, fast to code, ready for production"
+  },
+  {
+   "id": "course-023",
+   "skill_id": "django",
+   "text": "Django Official Tutorial"
+  },
+  {
+   "id": "course-024",
+   "skill_id": "rest-api",
+   "text": "REST API Design Best Practices Learn how to apply best practices for designing RESTful web APIs that support platform independence and loose coupling for service evolution."
+  },
+  {
+   "id": "course-025",
+   "skill_id": "graphql",
+   "text": "Introduction to GraphQL GraphQL is a query language for APIs and a runtime for fulfilling those queries with your existing data."
+  },
+  {
+   "id": "course-026",
+   "skill_id": "auth",
+   "text": "OAuth 2.0 Simplified OAuth 2.0 is the modern standard for securing access to APIs. OAuth 2.0 Simplified is a guide to building an OAuth 2.0 server. Through high-level"
+  },
+  {
+   "id": "course-027",
+   "skill_id": "microservices",
+   "text": "Microservices Guide"
+  },
+  {
+   "id": "course-028",
+   "skill_id": "statistics",
+   "text": "Statistics and Probability"
+  },
+  {
+   "id": "course-029",
+   "skill_id": "pandas",
+   "text": "Pandas Getting Started Tutorials"
+  },
+  {
+   "id": "course-030",
+   "skill_id": "numpy",
+   "text": "NumPy Beginner's Guide"
+  },
+  {
+   "id": "course-031",
+   "skill_id": "data-viz",
+   "text": "Data Visualization"
+  },
+  {
+   "id": "course-032",
+   "skill_id": "data-viz",
+   "text": "Tableau Public Training"
+  },
+  {
+   "id": "course-033",
+   "skill_id": "eda",
+   "text": "Exploratory Data Analysis with Python Offered by IBM. Analyzing data with Python is a key skill for aspiring Data Scientists and Analysts! This course takes you from the basics ... Enroll for free."
+  },
+  {
+   "id": "course-034",
+   "skill_id": "ab-testing",
+   "text": "A/B Testing Take Udacity's Introduction to A/B Testing course and design and implement an A/B test to determine the efficacy of potential improvements to an online site or mobile app."
+  },
+  {
+   "id": "course-035",
+   "skill_id": "feature-engineering",
+   "text": "Feature Engineering Better features make better models. Discover how to get the most out of your data."
+  },
+  {
+   "id": "course-036",
+   "skill_id": "storytelling",
+   "text": "Data Storytelling Guide Develop your skills to create graphs that make sense driving positive outcomes for you and your organization. Whether you use Excel, Tableau, PowerBI or code directly, storytelling with data shares"
+  },
+  {
+   "id": "course-037",
+   "skill_id": "ml-fundamentals",
+   "text": "Machine Learning Specialization Offered by Stanford Online and DeepLearning.AI. #BreakIntoAI with Machine Learning Specialization. Master fundamental AI concepts and ... Enroll for free."
+  },
+  {
+   "id": "course-038",
+   "skill_id": "ml-fundamentals",
+   "text": "Intro to Machine Learning Learn the core ideas in machine learning, and build your first models."
+  },
+  {
+   "id": "course-039",
+   "skill_id": "scikit-learn",
+   "text": "scikit-learn User Guide Supervised learning- Linear Models- Ordinary Least Squares, Ridge regression and classification, Lasso, Multi-task Lasso, Elastic-Net, Multi-task Elastic-Net, Least Angle Regression, LARS Lasso, Or..."
+  },
+  {
+   "id": "course-040",
+   "skill_id": "deep-learning",
+   "text": "Deep Learning Specialization Offered by DeepLearning.AI. Become a Machine Learning expert. Master the fundamentals of deep learning and break into AI. Recently updated ... Enroll for free."
+  },
+  {
+   "id": "course-041",
+   "skill_id": "deep-learning",
+   "text": "Practical Deep Learning for Coders A free course designed for people with some coding experience, who want to learn how to apply deep learning and machine learning to practical problems."
+  },
+  {
+   "id": "course-042",
+   "skill_id": "pytorch",
+   "text": "PyTorch Official Tutorials"
+  },
+  {
+   "id": "course-043",
+   "skill_id": "tensorflow",
+   "text": "TensorFlow Core Tutorials An open source machine learning library for research and production."
+  },
+  {
+   "id": "course-044",
+   "skill_id": "nlp",
+   "text": "NLP Course We\u2019re on a journey to advance and democratize artificial intelligence through open source and open science."
+  },
+  {
+   "id": "course-045",
+   "skill_id": "computer-vision",
+   "text": "Computer Vision Build convolutional neural networks with TensorFlow and Keras."
+  },
+  {
+   "id": "course-046",
+   "skill_id": "llms",
+   "text": "Generative AI for Everyone Offered by DeepLearning.AI. Instructed by AI pioneer Andrew Ng, Generative AI for Everyone offers his unique perspective on empowering you ... Enroll for free."
+  },
+  {
+   "id": "course-047",
+   "skill_id": "llms",
+   "text": "Prompt Engineering Guide A Comprehensive Overview of Prompt Engineering"
+  },
+  {
+   "id": "course-048",
+   "skill_id": "rag",
+   "text": "LangChain RAG Tutorial RAG patterns for Deep Agents, including skills-guided retrieval, rubric grading, and a tutorial that indexes LangChain docs, offloads chunks to the filesystem, and delegates analysis to subagents"
+  },
+  {
+   "id": "course-049",
+   "skill_id": "agentic-ai",
+   "text": "LangGraph Tutorials"
+  },
+  {
+   "id": "course-050",
+   "skill_id": "agentic-ai",
+   "text": "Building AI Agents (Anthropic docs) Explore Claude's advanced features and capabilities."
+  },
+  {
+   "id": "course-051",
+   "skill_id": "mlops",
+   "text": "MLOps Zoomcamp Free MLOps course from DataTalks.Club. Register here \ud83d\udc47\ud83c\udffc to get notified about the next cohort - DataTalksClub/mlops-zoomcamp"
+  },
+  {
+   "id": "course-052",
+   "skill_id": "mlops",
+   "text": "Made With ML MLOps Course Learn how to responsibly design, develop, deploy and iterate on production ML applications."
+  },
+  {
+   "id": "course-053",
+   "skill_id": "model-evaluation",
+   "text": "Model Validation Learn the core ideas in machine learning, and build your first models."
+  },
+  {
+   "id": "course-054",
+   "skill_id": "sql",
+   "text": "SQLBolt Interactive Lessons SQLBolt provides a set of interactive lessons and exercises to help you learn SQL"
+  },
+  {
+   "id": "course-055",
+   "skill_id": "sql",
+   "text": "Intro to SQL Learn SQL for working with databases, using Google BigQuery."
+  },
+  {
+   "id": "course-056",
+   "skill_id": "etl",
+   "text": "Data Engineering Zoomcamp Data Engineering Zoomcamp is a free 9-week course on building production-ready data pipelines. Join the course here \ud83d\udc47\ud83c\udffc - DataTalksClub/data-engineering-zoomcamp"
+  },
+  {
+   "id": "course-057",
+   "skill_id": "spark",
+   "text": "Spark Quick Start Quick start tutorial for Spark 4.3.0"
+  },
+  {
+   "id": "course-058",
+   "skill_id": "airflow",
+   "text": "Airflow Tutorials"
+  },
+  {
+   "id": "course-059",
+   "skill_id": "kafka",
+   "text": "Kafka Quickstart"
+  },
+  {
+   "id": "course-060",
+   "skill_id": "data-warehousing",
+   "text": "BigQuery Getting Started"
+  },
+  {
+   "id": "course-061",
+   "skill_id": "dbt",
+   "text": "dbt Fundamentals dbt Learn online learning classes"
+  },
+  {
+   "id": "course-062",
+   "skill_id": "data-modeling",
+   "text": "Kimball Dimensional Modeling Techniques The Kimball Group has established many of the industry\u2019s best practices for data warehousing and business intelligence over the past three decades. These Kimball core concepts are described on the"
+  },
+  {
+   "id": "course-063",
+   "skill_id": "nosql",
+   "text": "MongoDB University Basics Discover our MongoDB Database Management courses and begin improving your CV with MongoDB certificates. Start training with MongoDB University for free today."
+  },
+  {
+   "id": "course-064",
+   "skill_id": "linux",
+   "text": "Linux Journey"
+  },
+  {
+   "id": "course-065",
+   "skill_id": "git",
+   "text": "Pro Git Book"
+  },
+  {
+   "id": "course-066",
+   "skill_id": "git",
+   "text": "GitHub Skills"
+  },
+  {
+   "id": "course-067",
+   "skill_id": "docker",
+   "text": "Docker Get Started Guide Guided learning paths, videos, and hands-on guides for Docker."
+  },
+  {
+   "id": "course-068",
+   "skill_id": "kubernetes",
+   "text": "Kubernetes Basics ObjectivesThis tutorial provides a walkthrough of the basics of the Kubernetes cluster orchestration system. Each module contains some background information on major Kubernetes features and concepts, and a tutorial for"
+  },
+  {
+   "id": "course-069",
+   "skill_id": "aws",
+   "text": "AWS Cloud Practitioner Essentials AWS Skill Builder is an online learning center where you can learn from AWS experts and build cloud skills online. With access to 600+ free courses, certification exam prep, and"
+  },
+  {
+   "id": "course-070",
+   "skill_id": "aws",
+   "text": "AWS Free Tier Hands-on Discover tutorials, digital training, reference deployments and white papers for common AWS use cases."
+  },
+  {
+   "id": "course-071",
+   "skill_id": "azure",
+   "text": "Azure Fundamentals Learning Path Introductory learning path that is part of the Azure Infrastructure fundamentals content."
+  },
+  {
+   "id": "course-072",
+   "skill_id": "gcp",
+   "text": "Google Cloud Skills Boost"
+  },
+  {
+   "id": "course-073",
+   "skill_id": "terraform",
+   "text": "Terraform Tutorials Explore Terraform product documentation, tutorials, and examples."
+  },
+  {
+   "id": "course-074",
+   "skill_id": "cicd",
+   "text": "GitHub Actions Documentation Automate, customize, and execute your software development workflows right in your repository with GitHub Actions. You can discover, create, and share actions to perform any job you'd like, including CI/CD,"
+  },
+  {
+   "id": "course-075",
+   "skill_id": "cicd",
+   "text": "CI/CD with Jenkins"
+  },
+  {
+   "id": "course-076",
+   "skill_id": "monitoring",
+   "text": "Prometheus Getting Started Prometheus project documentation for Getting started"
+  },
+  {
+   "id": "course-077",
+   "skill_id": "networking",
+   "text": "Computer Networking Full Course"
+  },
+  {
+   "id": "course-078",
+   "skill_id": "networking",
+   "text": "Cisco Networking Basics Free online course to learn about Networking Basics - from Cisco Networking Academy. Sign up today!"
+  },
+  {
+   "id": "course-079",
+   "skill_id": "network-security",
+   "text": "Introduction to Cybersecurity Learn cybersecurity basics to protect your personal digital life and the biggest security challenges companies face today."
+  },
+  {
+   "id": "course-080",
+   "skill_id": "siem",
+   "text": "Splunk Free Training Sign up for free, self-paced Splunk training courses. You can learn anytime, from anywhere about a range of topics so you can become a Splunk platform pro."
+  },
+  {
+   "id": "course-081",
+   "skill_id": "incident-response",
+   "text": "Incident Handler's Handbook One of the greatest challenges facing today's IT professionals is planning and preparing for the..."
+  },
+  {
+   "id": "course-082",
+   "skill_id": "vuln-assessment",
+   "text": "TryHackMe Vulnerability Research Path TryHackMe is a free online platform to learn cyber security through hands-on labs and exercises, accessible entirely in your browser \u2014 perfect for all skill levels."
+  },
+  {
+   "id": "course-083",
+   "skill_id": "threat-intel",
+   "text": "MITRE ATT&CK Fundamentals"
+  },
+  {
+   "id": "course-084",
+   "skill_id": "appsec",
+   "text": "OWASP Top 10 The OWASP Top 10 is the reference standard for the most critical web application security risks. Adopting the OWASP Top 10 is perhaps the most effective first step towards changing"
+  },
+  {
+   "id": "course-085",
+   "skill_id": "appsec",
+   "text": "PortSwigger Web Security Academy"
+  },
+  {
+   "id": "course-086",
+   "skill_id": "cryptography",
+   "text": "Cryptography I Offered by Stanford Online. Cryptography is an indispensable tool for protecting information in computer systems. In this course you will ... Enroll for free."
+  },
+  {
+   "id": "course-087",
+   "skill_id": "iam",
+   "text": "Identity Fundamentals Learn the core concepts of identity and access management (IAM), including authentication, authorization, and identity providers, to secure resources effectively."
+  },
+  {
+   "id": "course-088",
+   "skill_id": "cloud-security",
+   "text": "AWS Security Fundamentals AWS Skill Builder is an online learning center where you can learn from AWS experts and build cloud skills online. With access to 600+ free courses, certification exam prep, and"
+  },
+  {
+   "id": "course-089",
+   "skill_id": "communication",
+   "text": "Technical Writing Courses Technical Writing Courses for Engineers"
+  },
+  {
+   "id": "course-090",
+   "skill_id": "agile",
+   "text": "Agile with Atlassian Jira Offered by Atlassian. This course discusses common foundational principles and practices used by agile methodologies, providing you with a ... Enroll for free."
+  },
+  {
+   "id": "course-091",
+   "skill_id": "problem-solving",
+   "text": "NeetCode Roadmap Practice coding interviews with structured courses, AI-assisted assessments, head-to-head Versus mode, and 1,000+ problems."
+  },
+  {
+   "id": "course-092",
+   "skill_id": "problem-solving",
+   "text": "LeetCode Study Plans"
+  },
+  {
+   "id": "course-093",
+   "skill_id": "system-design",
+   "text": "System Design Primer Learn how to design large-scale systems. Prep for the system design interview. Includes Anki flashcards. - donnemartin/system-design-primer"
+  },
+  {
+   "id": "course-094",
+   "skill_id": "testing",
+   "text": "Test Automation University Become a test automation superstar! \ud83c\udf1f"
+  },
+  {
+   "id": "course-095",
+   "skill_id": "rest-api",
+   "text": "REST API Tutorial REST API tutorial covering design, HTTP methods, status codes, and best practices for building RESTful APIs."
+  },
+  {
+   "id": "course-096",
+   "skill_id": "auth",
+   "text": "Auth0 Quickstart for SPA This guide demonstrates how to integrate Auth0, add authentication, and display user profile information in a Single-Page Application (SPA) that uses React, using the Auth0 React SDK."
+  },
+  {
+   "id": "course-097",
+   "skill_id": "ansible",
+   "text": "Getting started with Ansible"
+  },
+  {
+   "id": "course-098",
+   "skill_id": "dotnet",
+   "text": "Get started with C#, Part 1 Learn the basic syntax and thought processes required to build simple applications using C#."
+  },
+  {
+   "id": "course-099",
+   "skill_id": "dotnet",
+   "text": "Learn .NET Free tutorials, videos, courses, and more for you to start building for web, mobile, desktop, games, machine learning, and IoT apps with .NET."
+  },
+  {
+   "id": "course-100",
+   "skill_id": "databricks",
+   "text": "Implement a Data Analytics Solution with Azure Databricks Master the essential skills to build robust, scalable data engineering solutions with Azure Databricks and Unity Catalog. Learn to design effective data models, ingest data from diverse sources, transform raw"
+  },
+  {
+   "id": "course-101",
+   "skill_id": "databricks",
+   "text": "Get started tutorials on Databricks"
+  },
+  {
+   "id": "course-102",
+   "skill_id": "endpoint-security",
+   "text": "Mitigate threats using Microsoft Defender for Endpoint Mitigate threats using Microsoft Defender for Endpoint"
+  },
+  {
+   "id": "course-103",
+   "skill_id": "windows",
+   "text": "Windows Server deployment, configuration, and administration Windows Server deployment, configuration, and administration"
+  },
+  {
+   "id": "course-104",
+   "skill_id": "spring-boot",
+   "text": "Building an Application with Spring Boot Learn how to build an application with minimal configuration."
+  },
+  {
+   "id": "course-105",
+   "skill_id": "security-compliance",
+   "text": "Introduction to security, compliance, and identity concepts SC-900: Introduction to security, compliance, and identity concepts"
+  },
+  {
+   "id": "course-106",
+   "skill_id": "security-compliance",
+   "text": "NIST Cybersecurity Framework Helping organizations to better understand and improve their management of cybersecurity risk"
+  },
+  {
+   "id": "course-107",
+   "skill_id": "dlp",
+   "text": "Learn about data loss prevention Learn how to protect your sensitive information using Microsoft Purview Data Loss Prevention policies and tools and take a tour through the DLP lifecycle."
+  },
+  {
+   "id": "course-108",
+   "skill_id": "php",
+   "text": "PHP: A simple tutorial A simple tutorial"
+  },
+  {
+   "id": "course-109",
+   "skill_id": "disaster-recovery",
+   "text": "Disaster Recovery of Workloads on AWS This paper outlines the best practices for planning and testing disaster recovery for any workload deployed to AWS, and offers different approaches to improve resilience and mitigate risks and meet"
+  },
+  {
+   "id": "course-110",
+   "skill_id": "flutter",
+   "text": "Flutter learning pathway This learning pathway walks you through the basics of both Dart and Flutter."
+  },
+  {
+   "id": "course-111",
+   "skill_id": "elasticsearch",
+   "text": "Get started with search Learn what you can build with Elasticsearch search, how search applications work, and where to find resources for getting started."
+  },
+  {
+   "id": "course-112",
+   "skill_id": "edge-ai",
+   "text": "Hello AI World (jetson-inference) Hello AI World guide to deploying deep-learning inference networks and deep vision primitives with TensorRT and NVIDIA Jetson. - dusty-nv/jetson-inference"
+  },
+  {
+   "id": "course-113",
+   "skill_id": "sap",
+   "text": "Acquire Core ABAP Skills Welcome to SAP LXP. Start your SAP learning journey today. With a global certificate for SAP software, you become a recognized application, development, or technology consultant"
+  },
+  {
+   "id": "course-114",
+   "skill_id": "figma",
+   "text": "Figma Learn: Get started"
+  },
+  {
+   "id": "course-115",
+   "skill_id": "scala",
+   "text": "Tour of Scala"
+  },
+  {
+   "id": "course-116",
+   "skill_id": "perl",
+   "text": "perlintro: a brief introduction to Perl"
+  },
+  {
+   "id": "course-117",
+   "skill_id": "ruby",
+   "text": "Ruby in Twenty Minutes ## IntroductionThis is a small Ruby tutorial that should take no more than 20 minutesto complete. It makes the assumption that you already have Ruby installe..."
+  },
+  {
+   "id": "course-118",
+   "skill_id": "virtualization",
+   "text": "Configure and manage Hyper-V Learn how to install and configure the Hyper-V role in Windows Server, including virtual switch types, advanced networking features such as NIC Teaming, SR-IOV, and SET, and nested virtualization."
+  },
+  {
+   "id": "course-119",
+   "skill_id": "virtualization",
+   "text": "What is virtualization? Virtualization is a technology that allows you to create virtual, simulated environments from a single, physical machine."
+  },
+  {
+   "id": "course-120",
+   "skill_id": "speech-recognition",
+   "text": "Audio Course We\u2019re on a journey to advance and democratize artificial intelligence through open source and open science."
+  }
+ ],
+ "negatives": [
+  {
+   "id": "nptel:101101001",
+   "text": "Introduction to Aerospace Propulsion"
+  },
+  {
+   "id": "nptel:101101083",
+   "text": "Introduction to Aircraft Design"
+  },
+  {
+   "id": "nptel:101102090",
+   "text": "Elements of Mechanical Vibration"
+  },
+  {
+   "id": "nptel:101104005",
+   "text": "Aero elasticity"
+  },
+  {
+   "id": "nptel:101104014",
+   "text": "Fundamentals of Combustion"
+  },
+  {
+   "id": "nptel:101104019",
+   "text": "Jet and Rocket Propulsion"
+  },
+  {
+   "id": "nptel:101104064",
+   "text": "Aircraft Dynamic Stability & Design Stability Augmentation System"
+  },
+  {
+   "id": "nptel:101104069",
+   "text": "Aircraft Design"
+  },
+  {
+   "id": "nptel:101104073",
+   "text": "Design of Fixed Wing Unmanned Aerial Vehicles"
+  },
+  {
+   "id": "nptel:101104078",
+   "text": "Introduction to Rocket Propulsion"
+  },
+  {
+   "id": "nptel:101104330",
+   "text": "Introduction to Aircraft Control System"
+  },
+  {
+   "id": "nptel:101104796",
+   "text": "Space Environment and its Effects on Orbital Spacecrafts"
+  },
+  {
+   "id": "nptel:101105022",
+   "text": "Aircraft Structural Dynamics"
+  },
+  {
+   "id": "nptel:101105030",
+   "text": "Space Flight Mechanics"
+  },
+  {
+   "id": "nptel:101105083",
+   "text": "Space Flight Mechanics"
+  },
+  {
+   "id": "nptel:101105089",
+   "text": "Aerodynamic Design of Axial Flow Compressors & Fans"
+  },
+  {
+   "id": "nptel:101105332",
+   "text": "Aerospace Structural Analysis"
+  },
+  {
+   "id": "nptel:101106001",
+   "text": "Principles of Perception and Planning for Aerial Vehicles"
+  },
+  {
+   "id": "nptel:101106037",
+   "text": "Combustion"
+  },
+  {
+   "id": "nptel:101106042",
+   "text": "Flight Dynamics II (Stability)"
+  },
+  {
+   "id": "nptel:101106046",
+   "text": "Space Technology"
+  },
+  {
+   "id": "nptel:101108054",
+   "text": "Guidance of Missiles"
+  },
+  {
+   "id": "nptel:101108086",
+   "text": "Gasdynamics: Fundamentals and Applications"
+  },
+  {
+   "id": "nptel:102101040",
+   "text": "Advanced Clinical Proteomics"
+  },
+  {
+   "id": "nptel:102101055",
+   "text": "Introduction to Proteomics"
+  },
+  {
+   "id": "nptel:102101068",
+   "text": "Bioengineering: An Interface with Biology and Medicine"
+  },
+  {
+   "id": "nptel:102101091",
+   "text": "Maternal Infant Young Child Nutrition"
+  },
+  {
+   "id": "nptel:102102817",
+   "text": "Healthcare Entrepreneurship"
+  },
+  {
+   "id": "nptel:102103013",
+   "text": "Genetic Engineering & Applications"
+  },
+  {
+   "id": "nptel:102103038",
+   "text": "Cellular and Molecular Immunology"
+  },
+  {
+   "id": "nptel:102103045",
+   "text": "Fundamentals of Biotechnology"
+  },
+  {
+   "id": "nptel:102103083",
+   "text": "Experimental Biotechnology"
+  },
+  {
+   "id": "nptel:102103093",
+   "text": "Genome Editing and Engineering"
+  },
+  {
+   "id": "nptel:102103671",
+   "text": "Cell and Molecular Biology"
+  },
+  {
+   "id": "nptel:102104043",
+   "text": "Bio electricity"
+  },
+  {
+   "id": "nptel:102104058",
+   "text": "Animal Physiology"
+  },
+  {
+   "id": "nptel:102104062",
+   "text": "Bioelectrochemistry"
+  },
+  {
+   "id": "nptel:102104082",
+   "text": "Forests and their Management"
+  },
+  {
+   "id": "nptel:102105034",
+   "text": "BioChemistry I"
+  },
+  {
+   "id": "nptel:102105083",
+   "text": "Immunology"
+  },
+  {
+   "id": "nptel:102105089",
+   "text": "Fundamentals of Protein Chemistry"
+  },
+  {
+   "id": "nptel:102105101",
+   "text": "Electrophysiology of Heart"
+  },
+  {
+   "id": "nptel:102106001",
+   "text": "Epigenetics"
+  },
+  {
+   "id": "nptel:102106025",
+   "text": "Molecular Cell Biology"
+  },
+  {
+   "id": "nptel:102106048",
+   "text": "Principles Of Downstream Techniques In Bioprocess"
+  },
+  {
+   "id": "nptel:102106065",
+   "text": "BioInformatics: Algorithms and Applications"
+  },
+  {
+   "id": "nptel:102106070",
+   "text": "Computer Aided Drug Design"
+  },
+  {
+   "id": "nptel:102106083",
+   "text": "Transport Phenomena in Biological Systems"
+  },
+  {
+   "id": "nptel:102106093",
+   "text": "Cellular Biophysics: A Framework for Quantitative Biology"
+  },
+  {
+   "id": "nptel:102106097",
+   "text": "RNA Biology"
+  },
+  {
+   "id": "nptel:102106340",
+   "text": "Human Physiology"
+  },
+  {
+   "id": "nptel:102106457",
+   "text": "Statistics for Biomedical Engineers"
+  },
+  {
+   "id": "nptel:102106667",
+   "text": "Regeneration Biology"
+  },
+  {
+   "id": "nptel:102106751",
+   "text": "An Introduction to Evolutionary Biology"
+  },
+  {
+   "id": "nptel:102106820",
+   "text": "Polymeric Biomaterials: Structure, Properties, Function and Performance"
+  },
+  {
+   "id": "nptel:102107075",
+   "text": "Plant Developmental Biology"
+  },
+  {
+   "id": "nptel:102108077",
+   "text": "Drug Delivery: Principles and Engineering"
+  },
+  {
+   "id": "nptel:102108668",
+   "text": "Fundamentals of Cryo-Electron Microscopy (Cryo-EM) and 3D Image Processing in Structural Biology"
+  },
+  {
+   "id": "nptel:103101008",
+   "text": "Chemical Reaction Engineering II"
+  },
+  {
+   "id": "nptel:103101137",
+   "text": "Heat Transfer"
+  },
+  {
+   "id": "nptel:103101215",
+   "text": "Hydrogen Energy: Production, Storage, Transportation and Safety"
+  },
+  {
+   "id": "nptel:103101787",
+   "text": "Pharmacognosy and Phytochemistry"
+  },
+  {
+   "id": "nptel:103102016",
+   "text": "Interfacial Engineering"
+  },
+  {
+   "id": "nptel:103102352",
+   "text": "Computational process design"
+  },
+  {
+   "id": "nptel:103103031",
+   "text": "Heat Transfer"
+  },
+  {
+   "id": "nptel:103103035",
+   "text": "Mass Transfer Operations I"
+  },
+  {
+   "id": "nptel:103103132",
+   "text": "Fluidization Engineering"
+  },
+  {
+   "id": "nptel:103103136",
+   "text": "Multiphase Flows"
+  },
+  {
+   "id": "nptel:103103145",
+   "text": "Mass Transfer Operations - I"
+  },
+  {
+   "id": "nptel:103103153",
+   "text": "Chemical Reaction Engineering - I"
+  },
+  {
+   "id": "nptel:103103163",
+   "text": "Membrane Technology"
+  },
+  {
+   "id": "nptel:103103207",
+   "text": "Biomass Conversion And Biorefinery"
+  },
+  {
+   "id": "nptel:103103218",
+   "text": "Inorganic Chemical Technology"
+  },
+  {
+   "id": "nptel:103103223",
+   "text": "Petroleum Reservoir Engineering"
+  },
+  {
+   "id": "nptel:103104044",
+   "text": "Fluid Mechanics"
+  },
+  {
+   "id": "nptel:103104049",
+   "text": "Plantwide Control of Chemical Processes"
+  },
+  {
+   "id": "nptel:103104569",
+   "text": "Methods of Adhesion Measurement for Pressure Sensitive Adhesives: Theory and Practice"
+  },
+  {
+   "id": "nptel:103105052",
+   "text": "Advanced Heat and Mass Transfer"
+  },
+  {
+   "id": "nptel:103105059",
+   "text": "Multiphase Flow"
+  },
+  {
+   "id": "nptel:103105065",
+   "text": "Instability & Patterning of Thin Polymer Films"
+  },
+  {
+   "id": "nptel:103105121",
+   "text": "Introduction To Process Modeling In The Membrane Separation Process"
+  },
+  {
+   "id": "nptel:103105128",
+   "text": "Transport Phenomena"
+  },
+  {
+   "id": "nptel:103105160",
+   "text": "Flow Through Porous Media"
+  },
+  {
+   "id": "nptel:103105210",
+   "text": "Principles and Practices of Process Equipment and Plant Design"
+  },
+  {
+   "id": "nptel:103105218",
+   "text": "Chemical Engineering Fluid Dynamics and Heat Transfer"
+  },
+  {
+   "id": "nptel:103105222",
+   "text": "Rheology and Processing of Paints, Plastic, and Elastomer Based Composites"
+  },
+  {
+   "id": "nptel:103105461",
+   "text": "Adsorption Science and Technology: Fundamentals and Applications"
+  },
+  {
+   "id": "nptel:103105782",
+   "text": "Introduction to Python and Petroleum Data Analytics"
+  },
+  {
+   "id": "nptel:103106001",
+   "text": "Medicinal Chemistry of Antimicrobial Agent"
+  },
+  {
+   "id": "nptel:103106070",
+   "text": "Chemical Engineering Thermodynamics"
+  },
+  {
+   "id": "nptel:103106075",
+   "text": "Introduction to Microelectronic Fabrication Processes"
+  },
+  {
+   "id": "nptel:103106108",
+   "text": "Heavy and Fine Chemicals (Chemical Process Technology)"
+  },
+  {
+   "id": "nptel:103106114",
+   "text": "Introduction to Time-Frequency Analysis and Wavelet Transforms"
+  },
+  {
+   "id": "nptel:103106118",
+   "text": "Matlab Programming for Numerical Computation"
+  },
+  {
+   "id": "nptel:103106131",
+   "text": "Rheology of Complex Materials"
+  },
+  {
+   "id": "nptel:103106159",
+   "text": "Continuum Mechanics and Transport Phenomena"
+  },
+  {
+   "id": "nptel:103106570",
+   "text": "Interfacial Engineering"
+  },
+  {
+   "id": "nptel:103106784",
+   "text": "Pharmaceutical Crystal Engineering for Design, Development and Scale-up for Pharmaceutical Solids"
+  },
+  {
+   "id": "nptel:103107001",
+   "text": "Analysis and Modeling in Chemical Engineering"
+  },
+  {
+   "id": "nptel:103107086",
+   "text": "Fertilizer Engineering"
+  },
+  {
+   "id": "nptel:103107096",
+   "text": "Process Modelling and Simulation"
+  },
+  {
+   "id": "nptel:103107139",
+   "text": "Introduction to Polymer Physics"
+  },
+  {
+   "id": "nptel:103107206",
+   "text": "Polymer Reaction Engineering"
+  },
+  {
+   "id": "nptel:103107212",
+   "text": "Physico-chemical processes for wastewater treatment"
+  },
+  {
+   "id": "nptel:103107221",
+   "text": "Polymer Process Engineering"
+  },
+  {
+   "id": "nptel:103108099",
+   "text": "Fundamentals of Transport Processes - II"
+  },
+  {
+   "id": "nptel:103108127",
+   "text": "Trace and Ultra-Trace Analysis of Metals using Atomic Absorption Spectrometry"
+  },
+  {
+   "id": "nptel:103108220",
+   "text": "Transport Processes"
+  },
+  {
+   "id": "nptel:104101006",
+   "text": "Introduction to Organometallic Chemistry"
+  },
+  {
+   "id": "nptel:104101091",
+   "text": "Transition Metal Organometallic Chemistry: Principles to Applications"
+  },
+  {
+   "id": "nptel:104101095",
+   "text": "Computational Chemistry and Classical Molecular Dynamics"
+  },
+  {
+   "id": "nptel:104101116",
+   "text": "Metals In Biology"
+  },
+  {
+   "id": "nptel:104101123",
+   "text": "Transition Metal Organometallics in Catalysis and Biology"
+  },
+  {
+   "id": "nptel:104101127",
+   "text": "Essentials of Oxidation, Reduction and C-C Bond Formation. Application in Organic Synthesis"
+  },
+  {
+   "id": "nptel:104101134",
+   "text": "Circular Dichroism (CD) and Mossbauer Spectroscopy for Chemists"
+  },
+  {
+   "id": "nptel:104101139",
+   "text": "Fundamentals of Statistical Thermodynamics"
+  },
+  {
+   "id": "nptel:104101855",
+   "text": "Biomolecular Spectroscopy"
+  },
+  {
+   "id": "nptel:104102114",
+   "text": "Introductory Non-Linear Dynamics"
+  },
+  {
+   "id": "nptel:104103022",
+   "text": "Principles of Organic Synthesis"
+  },
+  {
+   "id": "nptel:104103069",
+   "text": "Introductory Inorganic Chemistry"
+  },
+  {
+   "id": "nptel:104103112",
+   "text": "Thermodynamics: Classical To Statistical"
+  },
+  {
+   "id": "nptel:104104026",
+   "text": "Mathematics for Chemistry"
+  },
+  {
+   "id": "nptel:104104082",
+   "text": "Quantum Computing"
+  },
+  {
+   "id": "nptel:104104101",
+   "text": "Solid State Chemistry"
+  },
+  {
+   "id": "nptel:104105031",
+   "text": "Bio-inorganic chemistry"
+  },
+  {
+   "id": "nptel:104105038",
+   "text": "Organic photochemistry and pericyclic reactions"
+  },
+  {
+   "id": "nptel:104105071",
+   "text": "Organic Chemistry and Pericyclic Reactions"
+  },
+  {
+   "id": "nptel:104105086",
+   "text": "Stereochemistry"
+  },
+  {
+   "id": "nptel:104105102",
+   "text": "Experimental Biochemistry"
+  },
+  {
+   "id": "nptel:104105124",
+   "text": "Introduction to Polymer Science"
+  },
+  {
+   "id": "nptel:104105133",
+   "text": "Principles and applications of enolate alkylation: A unique strategy for construction of C-C (sp3 -sp3) bonds in asymmetric fashion"
+  },
+  {
+   "id": "nptel:104106048",
+   "text": "Principles and Applications of Electron Paramagnetic Resonance Spectroscopy"
+  },
+  {
+   "id": "nptel:104106075",
+   "text": "Application Of Spectroscopic Methods In Molecular Structure Determination"
+  },
+  {
+   "id": "nptel:104106093",
+   "text": "Chemical Crystallography"
+  },
+  {
+   "id": "nptel:104106106",
+   "text": "Medicinal Chemistry"
+  },
+  {
+   "id": "nptel:104106121",
+   "text": "Quantitative Methods in Chemistry"
+  },
+  {
+   "id": "nptel:104106129",
+   "text": "Electrochemistry"
+  },
+  {
+   "id": "nptel:104106138",
+   "text": "Organic Chemistry I (Tamil)"
+  },
+  {
+   "id": "nptel:104108057",
+   "text": "Introductory Quantum Chemistry"
+  },
+  {
+   "id": "nptel:104108098",
+   "text": "Symmetry and Structure in the Solid State"
+  },
+  {
+   "id": "nptel:104108363",
+   "text": "One and Two dimensional NMR Spectroscopy: Concepts and Spectral Analysis"
+  },
+  {
+   "id": "nptel:105101005",
+   "text": "Soil Dynamics"
+  },
+  {
+   "id": "nptel:105101082",
+   "text": "Fluid Mechanics"
+  },
+  {
+   "id": "nptel:105101086",
+   "text": "Structural Analysis II"
+  },
+  {
+   "id": "nptel:105101160",
+   "text": "Geotechnical Engineering Laboratory"
+  },
+  {
+   "id": "nptel:105101201",
+   "text": "Geotechnical Engineering - 1"
+  },
+  {
+   "id": "nptel:105101214",
+   "text": "Groundwater hydrology and management"
+  },
+  {
+   "id": "nptel:105101474",
+   "text": "Stress and Strain Issues in Structural Geology"
+  },
+  {
+   "id": "nptel:105102012",
+   "text": "Concrete Technology"
+  },
+  {
+   "id": "nptel:105102089",
+   "text": "Environmental Air Pollution"
+  },
+  {
+   "id": "nptel:105102175",
+   "text": "Energy Efficiency, Acoustics and Daylighting in Building"
+  },
+  {
+   "id": "nptel:105102206",
+   "text": "Safety in Construction"
+  },
+  {
+   "id": "nptel:105103025",
+   "text": "Geo-environmental Engineering"
+  },
+  {
+   "id": "nptel:105103095",
+   "text": "Fluid Mechanics"
+  },
+  {
+   "id": "nptel:105103139",
+   "text": "Unsaturated Soil Mechanics"
+  },
+  {
+   "id": "nptel:105103182",
+   "text": "Subsurface Exploration: Importance And Techniques Involved"
+  },
+  {
+   "id": "nptel:105103205",
+   "text": "Municipal Solid Waste Management"
+  },
+  {
+   "id": "nptel:105103210",
+   "text": "Optimization Methods for Civil Engineering"
+  },
+  {
+   "id": "nptel:105103224",
+   "text": "Reliability-Based Structural Design"
+  },
+  {
+   "id": "nptel:105103685",
+   "text": "Pavement Construction Technology"
+  },
+  {
+   "id": "nptel:105104029",
+   "text": "Advanced Hydrology"
+  },
+  {
+   "id": "nptel:105104100",
+   "text": "Modern Surveying Techniques"
+  },
+  {
+   "id": "nptel:105104147",
+   "text": "Geology and Soil Mechanics"
+  },
+  {
+   "id": "nptel:105104157",
+   "text": "Hydration, Porosity & Strength of Cementitious Materials"
+  },
+  {
+   "id": "nptel:105104167",
+   "text": "Photogeology in Terrain Evaluation (Part 1 and 2)"
+  },
+  {
+   "id": "nptel:105104189",
+   "text": "Structural Dynamics for Civil Engineers - SDOF systems"
+  },
+  {
+   "id": "nptel:105104206",
+   "text": "Development and Applications of Special Concretes"
+  },
+  {
+   "id": "nptel:105104349",
+   "text": "Laboratory Practices in Earth Sciences: Landscape Mapping"
+  },
+  {
+   "id": "nptel:105104693",
+   "text": "Stability of Structures"
+  },
+  {
+   "id": "nptel:105105002",
+   "text": "Meshfree Methods and Peridynamics for Fracture Mechanics"
+  },
+  {
+   "id": "nptel:105105039",
+   "text": "Advanced Foundation Engineering"
+  },
+  {
+   "id": "nptel:105105045",
+   "text": "Probability Methods in Civil Engineering"
+  },
+  {
+   "id": "nptel:105105106",
+   "text": "Engineering Geology"
+  },
+  {
+   "id": "nptel:105105110",
+   "text": "Water Resources Engineering"
+  },
+  {
+   "id": "nptel:105105157",
+   "text": "Sustainable Engineering Concepts and Life Cycle Analysis"
+  },
+  {
+   "id": "nptel:105105165",
+   "text": "Reinforced Concrete Road Bridges"
+  },
+  {
+   "id": "nptel:105105170",
+   "text": "Mineral Resources: Geology Exploration Economics And Environment"
+  },
+  {
+   "id": "nptel:105105178",
+   "text": "Wastewater Treatment and Recycling"
+  },
+  {
+   "id": "nptel:105105185",
+   "text": "Geotechnical Engineering II Foundation Engineering"
+  },
+  {
+   "id": "nptel:105105202",
+   "text": "Geo Spatial Analysis In Urban Planning"
+  },
+  {
+   "id": "nptel:105105208",
+   "text": "Urban Transportation Systems Planning"
+  },
+  {
+   "id": "nptel:105105212",
+   "text": "Rock Mechanics and Tunneling"
+  },
+  {
+   "id": "nptel:105105216",
+   "text": "Bridge Engineering"
+  },
+  {
+   "id": "nptel:105105221",
+   "text": "Soil Dynamics"
+  },
+  {
+   "id": "nptel:105105350",
+   "text": "Industrial Wastewater Treatment"
+  },
+  {
+   "id": "nptel:105105566",
+   "text": "Mathematical Geophysics"
+  },
+  {
+   "id": "nptel:105105709",
+   "text": "Geotechniques of Dams, Tunnels and Underground Spaces"
+  },
+  {
+   "id": "nptel:105106001",
+   "text": "The Nuclear Energy Option"
+  },
+  {
+   "id": "nptel:105106049",
+   "text": "Advanced Solid Mechanics"
+  },
+  {
+   "id": "nptel:105106053",
+   "text": "Modern Construction Materials"
+  },
+  {
+   "id": "nptel:105106112",
+   "text": "Design of Steel Structures I"
+  },
+  {
+   "id": "nptel:105106116",
+   "text": "Mechanics of solids"
+  },
+  {
+   "id": "nptel:105106142",
+   "text": "Concepts in Geotechnical and Foundation Engineering"
+  },
+  {
+   "id": "nptel:105106151",
+   "text": "Structural Dynamics"
+  },
+  {
+   "id": "nptel:105106178",
+   "text": "Glass Processing Technology"
+  },
+  {
+   "id": "nptel:105106200",
+   "text": "Characterization of Construction Materials"
+  },
+  {
+   "id": "nptel:105106204",
+   "text": "Colloids and Surfaces"
+  },
+  {
+   "id": "nptel:105106216",
+   "text": "Design of connections in steel structures"
+  },
+  {
+   "id": "nptel:105106224",
+   "text": "Advanced Reinforced Concrete Design"
+  },
+  {
+   "id": "nptel:105106491",
+   "text": "Indoor Air Pollution: Sources, Effects, Monitoring, Control and Modeling"
+  },
+  {
+   "id": "nptel:105106686",
+   "text": "Advanced Prestressed Concrete Design"
+  },
+  {
+   "id": "nptel:105106829",
+   "text": "Basics of Climate Modeling"
+  },
+  {
+   "id": "nptel:105107059",
+   "text": "Advanced Hydraulics"
+  },
+  {
+   "id": "nptel:105107120",
+   "text": "Foundation Engineering"
+  },
+  {
+   "id": "nptel:105107129",
+   "text": "Hydrological Measurements and Analysis of Data"
+  },
+  {
+   "id": "nptel:105107160",
+   "text": "Remote Sensing and Digital Image Processing of Satellite Data"
+  },
+  {
+   "id": "nptel:105107181",
+   "text": "Environmental Remediation of Contaminated Sites"
+  },
+  {
+   "id": "nptel:105107204",
+   "text": "Earthquake Resistant Design of Foundations"
+  },
+  {
+   "id": "nptel:105107209",
+   "text": "Finite Element Method and Computational Structural Dynamics"
+  },
+  {
+   "id": "nptel:105107217",
+   "text": "Environmental Modeling and Simulation"
+  },
+  {
+   "id": "nptel:105107224",
+   "text": "Plate Tectonics"
+  },
+  {
+   "id": "nptel:105107710",
+   "text": "Introduction to Sequence Stratigraphy"
+  },
+  {
+   "id": "nptel:105108070",
+   "text": "Applied Elasticity for Engineers"
+  },
+  {
+   "id": "nptel:105108075",
+   "text": "Ground Improvement Techniques"
+  },
+  {
+   "id": "nptel:105108079",
+   "text": "Stochastic Hydrology"
+  },
+  {
+   "id": "nptel:105108125",
+   "text": "Computational Hydraulics"
+  },
+  {
+   "id": "nptel:105108141",
+   "text": "Finite Element method for vibration and Stability analyses"
+  },
+  {
+   "id": "nptel:109106198",
+   "text": "Host-Pathogen Interaction (Immunology)"
+  },
+  {
+   "id": "nptel:112101004",
+   "text": "Cryogenic Engineering"
+  },
+  {
+   "id": "nptel:112101096",
+   "text": "Dynamics of Machines"
+  },
+  {
+   "id": "nptel:112101298",
+   "text": "Optimization from fundamentals"
+  },
+  {
+   "id": "nptel:112101623",
+   "text": "Navigating the Latest Trends in Additive Manufacturing Landscape"
+  },
+  {
+   "id": "nptel:112102011",
+   "text": "Automation & Controls"
+  },
+  {
+   "id": "nptel:112102102",
+   "text": "Computer Aided Design and Manufacturing I"
+  },
+  {
+   "id": "nptel:112102248",
+   "text": "RAC Product Design"
+  },
+  {
+   "id": "nptel:112102304",
+   "text": "Engineering Graphics and Design"
+  },
+  {
+   "id": "nptel:112102428",
+   "text": "Data-Enabled Tribological Engineering: From Experiments to Predictive Models"
+  },
+  {
+   "id": "nptel:112103021",
+   "text": "Gas Dynamics"
+  },
+  {
+   "id": "nptel:112103025",
+   "text": "Theory & Practice of Rotor Dynamics"
+  },
+  {
+   "id": "nptel:112103112",
+   "text": "Mechanical Vibrations"
+  },
+  {
+   "id": "nptel:112103243",
+   "text": "Fundamentals Of Nuclear Power Generation"
+  },
+  {
+   "id": "nptel:112103249",
+   "text": "Principle Of Hydraulic Machines And System Design"
+  },
+  {
+   "id": "nptel:112103262",
+   "text": "IC Engines And Gas Turbines"
+  },
+  {
+   "id": "nptel:112103274",
+   "text": "Two-Phase Flow With Phase Change In Conventional And Miniature Channels"
+  },
+  {
+   "id": "nptel:112103278",
+   "text": "Dynamic Behaviour of Materials"
+  },
+  {
+   "id": "nptel:112103290",
+   "text": "Experimental Methods in Fluid Mechanics"
+  },
+  {
+   "id": "nptel:112103296",
+   "text": "Computational Continuum Mechanics"
+  },
+  {
+   "id": "nptel:112103300",
+   "text": "Nonlinear Vibration"
+  },
+  {
+   "id": "nptel:112103306",
+   "text": "Fundamentals Of Additive Manufacturing Technologies"
+  },
+  {
+   "id": "nptel:112103313",
+   "text": "Advanced Thermodynamics and Combustion"
+  },
+  {
+   "id": "nptel:112103427",
+   "text": "Introduction to Solidification Processing"
+  },
+  {
+   "id": "nptel:112103774",
+   "text": "Industrial Engineering and Operations Research"
+  },
+  {
+   "id": "nptel:112104028",
+   "text": "Advanced Machining Processes"
+  },
+  {
+   "id": "nptel:112104033",
+   "text": "Engine Combustion"
+  },
+  {
+   "id": "nptel:112104113",
+   "text": "Basic Thermodynamics"
+  },
+  {
+   "id": "nptel:112104117",
+   "text": "Fluid Machinery"
+  },
+  {
+   "id": "nptel:112104122",
+   "text": "Materials Selection and Design"
+  },
+  {
+   "id": "nptel:112104161",
+   "text": "Mechanics of Laminated composite structure"
+  },
+  {
+   "id": "nptel:112104173",
+   "text": "Smart Material, Adaptive Structures and Intelligent Mechanical Systems - IITK"
+  },
+  {
+   "id": "nptel:112104189",
+   "text": "Manufacturing Systems Technology I & II"
+  },
+  {
+   "id": "nptel:112104203",
+   "text": "Nature and Properties of Materials"
+  },
+  {
+   "id": "nptel:112104212",
+   "text": "Fundamentals of Acoustics"
+  },
+  {
+   "id": "nptel:112104222",
+   "text": "Applied Ergonomics"
+  },
+  {
+   "id": "nptel:112104229",
+   "text": "Introduction to Composites"
+  },
+  {
+   "id": "nptel:112104250",
+   "text": "Engineering Metrology"
+  },
+  {
+   "id": "nptel:112104272",
+   "text": "Turbulent Combustion: Theory and Modelling"
+  },
+  {
+   "id": "nptel:112104293",
+   "text": "Foundations of Cognitive Robotics"
+  },
+  {
+   "id": "nptel:112104301",
+   "text": "Manufacturing Processes - Casting and Joining"
+  },
+  {
+   "id": "nptel:112104308",
+   "text": "Robot Motion Planning"
+  },
+  {
+   "id": "nptel:112104318",
+   "text": "Applied Numerical Methods"
+  },
+  {
+   "id": "nptel:112104526",
+   "text": "Basics of Mechanical Engineering - 1"
+  },
+  {
+   "id": "nptel:112105045",
+   "text": "Computational Fluid Dynamics"
+  },
+  {
+   "id": "nptel:112105050",
+   "text": "Solar Energy Technology"
+  },
+  {
+   "id": "nptel:112105055",
+   "text": "Vibration of Structures"
+  },
+  {
+   "id": "nptel:112105126",
+   "text": "Manufacturing Processes II"
+  },
+  {
+   "id": "nptel:112105164",
+   "text": "Mechanics"
+  },
+  {
+   "id": "nptel:112105183",
+   "text": "Introduction to Fluid Mechanics and Fluid Engineering"
+  },
+  {
+   "id": "nptel:112105211",
+   "text": "Computer numerical control CNC of machine tools and processes"
+  },
+  {
+   "id": "nptel:112105220",
+   "text": "Laws Of Thermodynamics"
+  },
+  {
+   "id": "nptel:112105233",
+   "text": "Metal Cutting And Machine Tools"
+  },
+  {
+   "id": "nptel:112105248",
+   "text": "Heat Exchangers: Fundamentals and Design Analysis"
+  },
+  {
+   "id": "nptel:112105267",
+   "text": "Electronic Packaging and Manufacturing"
+  },
+  {
+   "id": "nptel:112105287",
+   "text": "Advanced Concepts in Fluid Mechanics"
+  },
+  {
+   "id": "nptel:112105304",
+   "text": "Advanced Dynamics"
+  },
+  {
+   "id": "nptel:112105316",
+   "text": "Product Engineering and Design Thinking"
+  },
+  {
+   "id": "nptel:112105423",
+   "text": "Industrial Hydraulics and Automation"
+  },
+  {
+   "id": "nptel:112105908",
+   "text": "Finite Element Method in Thermal Engineering"
+  },
+  {
+   "id": "nptel:112106003",
+   "text": "Foundations of Fluid Mechanics"
+  },
+  {
+   "id": "nptel:112106061",
+   "text": "Computational Fluid Dynamics for Turbomachinery"
+  },
+  {
+   "id": "nptel:112106072",
+   "text": "Random vibrations & Failure Analysis"
+  },
+  {
+   "id": "nptel:112106133",
+   "text": "Applied Thermodynamics"
+  },
+  {
+   "id": "nptel:112106138",
+   "text": "Mechanical Measurements and Metrology"
+  },
+  {
+   "id": "nptel:112106153",
+   "text": "Forming"
+  },
+  {
+   "id": "nptel:112106169",
+   "text": "Microfluidics"
+  },
+  {
+   "id": "nptel:112106179",
+   "text": "Metrology"
+  },
+  {
+   "id": "nptel:112106196",
+   "text": "Fundamentals of Gas Dynamics"
+  },
+  {
+   "id": "nptel:112106223",
+   "text": "Electron diffraction and imaging"
+  },
+  {
+   "id": "nptel:112106237",
+   "text": "Transport Phenomena in Materials"
+  },
+  {
+   "id": "nptel:112106250",
+   "text": "Surrogates and Approximations in Engineering Design"
+  },
+  {
+   "id": "nptel:112106289",
+   "text": "Foundations of Computational Materials Modelling"
+  },
+  {
+   "id": "nptel:112106298",
+   "text": "Wheeled Mobile Robots"
+  },
+  {
+   "id": "nptel:112106304",
+   "text": "Mechanics and Control of Robotic Manipulators"
+  },
+  {
+   "id": "nptel:112106312",
+   "text": "Interfacial Fluid Mechanics"
+  },
+  {
+   "id": "nptel:112106318",
+   "text": "Sustainable Energy Technology"
+  },
+  {
+   "id": "nptel:112106322",
+   "text": "Data-Driven Models for Unsteady Fluid Flow"
+  },
+  {
+   "id": "nptel:112106622",
+   "text": "Manufacturing of turbines (gas, steam, hydro and wind)"
+  },
+  {
+   "id": "nptel:112106912",
+   "text": "Foundations of Continuum Mechanics"
+  },
+  {
+   "id": "nptel:112107078",
+   "text": "Advanced Manufacturing Processes"
+  },
+  {
+   "id": "nptel:112107084",
+   "text": "Metal Casting"
+  },
+  {
+   "id": "nptel:112107088",
+   "text": "Vibration control"
+  }
+ ]
+}

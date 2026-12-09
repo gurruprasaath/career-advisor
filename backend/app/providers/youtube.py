@@ -1,48 +1,47 @@
-import requests
+"""YouTube Data API, used only by the weekly catalog refresh (never during an analysis).
+
+Quota: search.list has its own bucket of 100 calls/day; playlists.list costs 1 unit per
+call of up to 50 ids from the separate 10,000-unit pool.
+"""
 import logging
-from ..schemas import PathResource
+
+import requests
+
 from ..config import get_settings
 
 log = logging.getLogger(__name__)
+API = "https://www.googleapis.com/youtube/v3/"
 
-def search_youtube_videos(query: str, max_results: int = 3) -> list[PathResource]:
-    api_key = get_settings().youtube_api_key
-    if not api_key:
-        log.warning("No YOUTUBE_API_KEY found, falling back to mock videos.")
-        return [
-            PathResource(
-                course_id=f"yt-mock-{i}",
-                title=f"Sample Video for {query}",
-                provider="YouTube (Fallback)",
-                url="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                free=True
-            ) for i in range(max_results)
-        ]
 
-    url = "https://www.googleapis.com/youtube/v3/search"
-    params = {
-        "part": "snippet",
-        "q": f"{query} tutorial crash course",
-        "type": "video",
-        "maxResults": max_results,
-        "key": api_key
-    }
+def _get(endpoint: str, **params) -> dict:
+    key = get_settings().youtube_api_key
+    if not key:
+        raise RuntimeError("no YOUTUBE_API_KEY set")
     try:
-        resp = requests.get(url, params=params, timeout=10)
-        resp.raise_for_status()
-        data = resp.json()
-        resources = []
-        for item in data.get("items", []):
-            resources.append(PathResource(
-                course_id=item["id"]["videoId"],
-                title=item["snippet"]["title"],
-                provider=item["snippet"]["channelTitle"],
-                url=f"https://www.youtube.com/watch?v={item['id']['videoId']}",
-                free=True
-            ))
-        return resources
+        r = requests.get(API + endpoint, params={**params, "key": key}, timeout=15)
+        r.raise_for_status()
+        return r.json()
     except Exception as e:
-        # never log e itself: requests puts the URL, and so key=, in the message
-        log.error("Failed to fetch from YouTube API: %s (HTTP %s)", type(e).__name__,
-                  getattr(getattr(e, "response", None), "status_code", None))
-        return []
+        # never log or chain e itself: requests puts the URL, and so key=, in the message
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        log.error("YouTube %s failed: %s (HTTP %s)", endpoint, type(e).__name__, status)
+        raise RuntimeError(f"YouTube {endpoint} failed (HTTP {status})") from None
+
+
+def search_playlists(query: str, max_results: int = 5) -> list[dict]:
+    """[{id, title, channel, description}] for playlists matching query (1 search.list call)."""
+    data = _get("search", part="snippet", q=query, type="playlist", maxResults=max_results)
+    return [{"id": i["id"]["playlistId"], "title": i["snippet"]["title"],
+             "channel": i["snippet"]["channelTitle"], "description": i["snippet"].get("description", "")}
+            for i in data.get("items", []) if i.get("id", {}).get("playlistId")]
+
+
+def playlist_details(ids: list[str]) -> dict[str, dict]:
+    """{id: {title, channel, items}} for the playlists that still exist."""
+    out = {}
+    for k in range(0, len(ids), 50):
+        data = _get("playlists", part="snippet,contentDetails", id=",".join(ids[k:k + 50]), maxResults=50)
+        for i in data.get("items", []):
+            out[i["id"]] = {"title": i["snippet"]["title"], "channel": i["snippet"]["channelTitle"],
+                            "items": i["contentDetails"]["itemCount"]}
+    return out

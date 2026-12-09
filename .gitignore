@@ -30,3 +30,6 @@ frontend/dist-ssr/
 .superpowers/
 
 backend/.jwt_secret
+
+# Course catalog snapshots (backend/app/core/catalog.py); commit the pinned one with git add -f
+backend/app/data/catalog/

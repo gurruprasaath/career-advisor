@@ -82,16 +82,19 @@ def skills_collection():
 
 @lru_cache
 def courses_collection():
-    """Course catalog, retrievable by skill for the Curriculum Planner."""
+    """Active course catalog (core/catalog.py), retrievable by skill for the curator."""
+    from . import catalog
     col = get_client().get_or_create_collection("courses")
-    courses = _load("courses_sample.json")["courses"]
+    courses = catalog.load()
     _rebuild(
         col,
         ids=[c["id"] for c in courses],
         documents=[f"{c['title']} by {c['provider']} (teaches skill: {c['skill_id']})"
                    for c in courses],
-        metadatas=[{"skill_id": c["skill_id"], "title": c["title"],
-                    "provider": c["provider"], "url": c["url"], "free": c["free"]}
+        # Chroma metadata can't hold None: unknown level is "", unknown duration is 0
+        metadatas=[{"skill_id": c["skill_id"], "title": c["title"], "provider": c["provider"],
+                    "url": c["url"], "free": c["free"], "level": c.get("level") or "",
+                    "source": c.get("source", "seed"), "duration_minutes": c.get("duration_minutes") or 0}
                    for c in courses],
     )
     return col

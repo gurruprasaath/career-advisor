@@ -24,7 +24,7 @@ def _step(subtopics):
 def test_curated_subtopics_raise_no_subtopic_issue():
     caps, issues = _checks(_step(subtopics_for("python")[:2]))
     assert not any("curated curriculum" in i for i in issues)
-    assert caps["groundedness"] == 3.0  # only the pre-existing no-resources cap applies
+    assert caps["groundedness"] == 5.0  # empty catalog: a step with no course is not the plan's fault
 
 
 def test_unknown_subtopic_caps_groundedness_at_one():

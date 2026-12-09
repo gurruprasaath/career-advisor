@@ -52,6 +52,7 @@ def test_apply_adds_valid_proposal(tmp_data):
     proposal("zzbad", extra="x"),
     proposal("zzbad", category="cooking"),
     proposal("zzbad", subs=["beginner", "intermediate", "advanced"]),
+    proposal("zzbad", aliases=["  "]),
 ])
 def test_apply_refuses_bad_entries(tmp_data, bad):
     before = sg.TAXONOMY.read_bytes()
@@ -114,7 +115,7 @@ def test_apply_bad_json_writes_nothing(tmp_data):
 
 from app.core.llm import LLMUnavailable  # noqa: E402
 
-def postings(n_with=4, n=20, term="zzflow"):
+def postings(n_with=4, n=20, term="Zzflow"):
     return {"Data Engineer": [{"id": f"p{i}", "description": f"We use {term} daily" if i < n_with else "SQL only"}
                               for i in range(n)]}
 
@@ -124,9 +125,10 @@ def fake_llm(tmp_data, monkeypatch):
     write([], rejected=["it"])
     monkeypatch.setattr(sg, "match_mention", lambda t: ("python", 1.0) if t.lower() == "python" else None)
     monkeypatch.setattr(sg, "check_link", lambda client, url: "dead")
+    monkeypatch.setattr(sg, "named_only", lambda terms: set(terms))
     monkeypatch.setattr(sg, "chat_json", lambda prompt, schema: schema(
         name="Zzflow", aliases=["zz flow", "zzflow"], category="data-engineering",
-        prerequisites=["python", "nonexistent"], roadmap_slug="zzflow",
+        prerequisites=["python", "nonexistent"],
         subtopics=[{"name": n, "level": lv} for n, lv in [
             ("Models", "beginner"), ("Tests & docs", "intermediate"), ("Models", "beginner"),
             ("Incremental models", "advanced")]]))
@@ -134,10 +136,10 @@ def fake_llm(tmp_data, monkeypatch):
 
 
 def test_propose_filters_known_rejected_rare_and_waiting(fake_llm):
-    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Python", "zzflow", "Airbyte", "IT"])
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Python", "Zzflow", "Airbyte", "IT"])
     assert sg.propose(postings(), client=object()) == 0
     props = read(sg.PROPOSALS)["proposals"]
-    assert [p["term"] for p in props] == ["zzflow"]
+    assert [p["term"] for p in props] == ["Zzflow"]
     assert props[0]["evidence"] == {"share": {"Data Engineer": 0.2}, "postings": ["p0", "p1", "p2", "p3"]}
     assert props[0]["decision"] == ""
     sg.propose(postings(), client=object())
@@ -153,11 +155,11 @@ def test_draft_cleans_llm_output(fake_llm):
     assert subs["roadmap_url"] == ""
     fake_llm.setattr(sg, "check_link", lambda client, url: "alive")
     assert sg.draft("zzflow", set(), client=object())[1]["roadmap_url"] == "https://roadmap.sh/zzflow"
-    assert sg.problems(skill, subs, read(sg.TAXONOMY)["skills"]) == []
+    assert sg.problems(skill, subs, read(sg.TAXONOMY)["skills"], read(sg.SUBTOPICS)["skills"]) == []
 
 
 def test_propose_cap_keeps_highest_share(fake_llm):
-    terms = [f"tool{i}" for i in range(20)]
+    terms = [f"Tool{i}" for i in range(20)]
     posts = {"Data Engineer": [{"id": f"p{i}", "description": " ".join(terms[:i + 1])} for i in range(20)]}
     fake_llm.setattr(sg, "llm_terms", lambda descs: terms)
     fake_llm.setattr(sg, "draft", lambda term, known, client: (
@@ -165,7 +167,7 @@ def test_propose_cap_keeps_highest_share(fake_llm):
         {"roadmap_url": "", "references": [], "subtopics": []}))
     sg.propose(posts, client=object())
     kept = [p["term"] for p in read(sg.PROPOSALS)["proposals"]]
-    assert len(kept) == sg.MAX_PROPOSALS and set(kept) == set(terms[:15])  # tool0 is in every posting
+    assert len(kept) == sg.MAX_PROPOSALS and set(kept) == set(terms[:15])  # Tool0 is in every posting
 
 
 def test_propose_llm_down_writes_nothing(fake_llm):
@@ -175,3 +177,54 @@ def test_propose_llm_down_writes_nothing(fake_llm):
     before = sg.PROPOSALS.read_bytes()
     assert sg.propose(postings(), client=object()) == 1
     assert sg.PROPOSALS.read_bytes() == before
+
+
+def test_apply_refuses_subtopic_id_owned_by_another_skill(tmp_data):
+    p = proposal("spring", aliases=[])
+    p["subtopics"]["subtopics"][0]["id"] = read(sg.SUBTOPICS)["skills"]["spring-boot"]["subtopics"][0]["id"]
+    write([p])
+    sg.apply()
+    assert "already used by another skill" in read(sg.PROPOSALS)["proposals"][0]["problems"][-1]
+
+
+def test_propose_skips_other_spellings_of_one_skill(fake_llm):
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Zzflow", "Zz Flow"])
+    posts = {"Data Engineer": [{"id": f"p{i}", "description": "Zzflow and Zz Flow"} for i in range(20)]}
+    sg.propose(posts, client=object())
+    assert len(read(sg.PROPOSALS)["proposals"]) == 1  # both spellings draft to the same skill
+    data = read(sg.PROPOSALS)
+    data["proposals"], data["rejected"] = [], ["zzflow"]
+    sg.PROPOSALS.write_text(json.dumps(data), encoding="utf-8")
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Zz Flow"])
+    sg.propose(posts, client=object())
+    assert read(sg.PROPOSALS)["proposals"] == []  # rejected under another spelling stays rejected
+
+
+def test_propose_drops_job_titles_and_generic_terms(fake_llm):
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Zzflow", "Cloud", "DevOps Engineer", "runbooks"])
+    fake_llm.setattr(sg, "named_only", lambda terms: {t for t in terms if t != "Cloud"})
+    posts = {"Data Engineer": [{"id": f"p{i}", "description": "Zzflow, Cloud, DevOps Engineer, runbooks"}
+                               for i in range(20)]}
+    sg.propose(posts, client=object())
+    assert [p["term"] for p in read(sg.PROPOSALS)["proposals"]] == ["Zzflow"]
+
+
+def test_propose_skips_a_draft_that_is_already_listed(fake_llm):
+    fake_llm.setattr(sg, "llm_terms", lambda descs: ["Zzflow"])
+    fake_llm.setattr(sg, "draft", lambda term, known, client: (
+        {"id": "elk-stack", "name": "ELK Stack", "aliases": ["elk stack"], "category": "devops-cloud",  # alias owned
+
+         "prerequisites": []}, {"roadmap_url": "", "references": [], "subtopics": []}))
+    sg.PROPOSALS.write_text(json.dumps({"rejected": [], "added": [], "proposals": []}), encoding="utf-8")
+    sg.propose({"Data Engineer": [{"id": f"p{i}", "description": "Zzflow"} for i in range(20)]}, client=object())
+    assert read(sg.PROPOSALS)["proposals"] == []
+
+
+def test_named_only_batches_and_keeps_only_given_terms(monkeypatch):
+    calls = []
+    def fake(prompt, schema):
+        calls.append(prompt)
+        return schema(named=["t1", "t25", "invented"], generic=["t2"])
+    monkeypatch.setattr(sg, "chat_json", fake)
+    assert sg.named_only([f"t{i}" for i in range(30)]) == {"t1", "t25"}
+    assert len(calls) == 2  # batches of NAMED_BATCH

@@ -33,8 +33,12 @@ LEVELS = ["beginner", "intermediate", "advanced"]
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 KEEP_SHARE = 0.05      # in at least one role's postings
 MAX_PROPOSALS = 15     # per run, so a review takes minutes
-MATCH_FLOOR = 0.6      # match_mention confidence at which the list already covers a term
+# match_mention confidence at which the list already covers a term. Measured 2026-12-09: near-duplicates
+# score 0.31-0.50 ("model evaluation", "ETL/ELT", "Data Warehouse"), new tools under 0.28 (Angular 0.02).
+MATCH_FLOOR = 0.3
+JOB_TITLE = re.compile(r"\b(engineer|developer|analyst|scientist|architect|manager|lead)s?$", re.IGNORECASE)
 LLM_BATCH = 10
+NAMED_BATCH = 20       # terms per named-technology check; 60 at once dropped real tools
 DESC_CHARS = 1000
 
 
@@ -51,7 +55,7 @@ def _dump(path, data: dict):
 
 # ---- apply ----
 
-def problems(skill: dict, subs: dict, taxonomy: list[dict]) -> list[str]:
+def problems(skill: dict, subs: dict, taxonomy: list[dict], subtopics: dict) -> list[str]:
     """Why this entry can't join the list; the same rules as tests/test_subtopics_data.py
     and tests/test_taxonomy_aliases.py, so an accepted entry never fails CI."""
     out = []
@@ -59,6 +63,8 @@ def problems(skill: dict, subs: dict, taxonomy: list[dict]) -> list[str]:
         return [f"skill keys must be id, name, aliases, category, prerequisites (got {sorted(skill)})"]
     sid = skill["id"]
     known = {s["id"] for s in taxonomy}
+    if not all(isinstance(k, str) and k.strip() for k in (skill["name"], *skill["aliases"])):
+        out.append("name and aliases must be non-empty")  # a blank alias would match every posting
     if not KEBAB.fullmatch(sid):
         out.append(f"id {sid!r} must be kebab-case")
     owned = {k.lower() for s in taxonomy for k in (s["id"], s["name"], *s["aliases"])}
@@ -82,6 +88,9 @@ def problems(skill: dict, subs: dict, taxonomy: list[dict]) -> list[str]:
             set(t) != {"id", "name", "level"} or not t["name"].strip()
             or not KEBAB.fullmatch(t["id"]) or not t["id"].startswith(sid + "-") for t in topics):
         out.append(f"each sub-topic needs a unique kebab-case id starting with {sid}-, a name and a level")
+    taken = {t["id"] for e in subtopics.values() for t in e["subtopics"]} & set(ids)
+    if taken:
+        out.append(f"sub-topic ids already used by another skill: {', '.join(sorted(taken))}")
     url = subs["roadmap_url"]
     if url and not url.startswith("https://roadmap.sh/"):
         out.append("roadmap_url must be empty or a https://roadmap.sh/ link")
@@ -97,7 +106,7 @@ def apply(today: date | None = None) -> int:
     for p in props["proposals"]:
         decision = p.get("decision", "")
         if decision == "add":
-            p["problems"] = problems(p["skill"], p["subtopics"], tax["skills"])
+            p["problems"] = problems(p["skill"], p["subtopics"], tax["skills"], subs["skills"])
             if not p["problems"]:
                 tax["skills"].append(p["skill"])
                 subs["skills"][p["skill"]["id"]] = p["subtopics"]
@@ -140,15 +149,27 @@ Existing skill ids (prerequisites must come from this list): {ids}
 
 Return JSON with:
 - name: the usual name of the skill
-- aliases: other names or spellings employers use (not the name itself)
+- aliases: 1-4 other names, spellings or abbreviations employers use (e.g. for "Node.js": "nodejs", "node"), not the name itself
 - category: one of the existing categories
 - prerequisites: 0-3 existing skill ids a learner should know first
-- subtopics: 5-7 topics to learn, each with name and level (beginner, intermediate or advanced), easiest first; at least one beginner and one harder topic
-- roadmap_slug: the roadmap.sh slug for this skill if one exists (e.g. "docker"), else ""."""
+- subtopics: 5-7 topics of this skill itself (not of its prerequisites), each with name and level (beginner, intermediate or advanced), easiest first; at least one beginner and one harder topic"""
 
 
 class Terms(BaseModel):
     terms: list[str] = []
+
+
+class Split(BaseModel):
+    named: list[str] = []
+    generic: list[str] = []
+
+
+NAMED_PROMPT = """Sort each of these job-posting terms into one of two lists.
+"named": a specific named technology that can be learned as a skill: a product, cloud service, library, framework, platform, tool, programming language, protocol or standard (e.g. "Redis", "Datadog", "Hugging Face", "AWS Glue", "OAuth", "LlamaIndex").
+"generic": a general concept, activity, method, job title, team, industry or place (e.g. "cloud", "APIs", "datasets", "alerting", "ML Engineer", "Healthcare").
+Every term goes in exactly one list, copied exactly as given.
+
+Terms: {terms}"""
 
 
 class Topic(BaseModel):
@@ -162,7 +183,6 @@ class Draft(BaseModel):
     category: str
     prerequisites: list[str] = []
     subtopics: list[Topic] = Field(min_length=4)
-    roadmap_slug: str = ""
 
 
 def normalize(term: str) -> str:
@@ -195,6 +215,19 @@ def llm_terms(descriptions: list[str]) -> list[str]:
     return terms
 
 
+def named_only(terms: list[str]) -> set[str]:
+    """The terms the LLM calls specific named technologies. Ranking by share alone proposed only
+    umbrella words ("AI", "Cloud", "Security"); a term the LLM leaves unsorted is dropped."""
+    named: set[str] = set()
+    for i in range(0, len(terms), NAMED_BATCH):
+        chunk = terms[i:i + NAMED_BATCH]
+        try:
+            named |= set(chat_json(NAMED_PROMPT.format(terms=json.dumps(chunk)), Split).named) & set(chunk)
+        except ValueError as e:
+            log.warning("named-technology check failed for a batch: %s", e)
+    return named
+
+
 def draft(term: str, known_ids: set[str], client) -> tuple[dict, dict]:
     """(taxonomy entry, sub-topics entry) drafted by the LLM and tidied to the file rules."""
     tax = _load(TAXONOMY)["skills"]
@@ -211,8 +244,8 @@ def draft(term: str, known_ids: set[str], client) -> tuple[dict, dict]:
             tid, n = f"{base}-{n}", n + 1
         seen.add(tid)
         topics.append({"id": tid, "name": t.name.strip(), "level": t.level})
-    url = f"https://roadmap.sh/{slug(d.roadmap_slug)}" if slug(d.roadmap_slug) else ""
-    if url and check_link(client, url) != "alive":
+    url = f"https://roadmap.sh/{sid}"  # roadmap.sh slugs are the skill name (angular, docker, redis)
+    if check_link(client, url) != "alive":
         url = ""
     skill = {"id": sid, "name": d.name.strip(), "aliases": aliases, "category": d.category,
              "prerequisites": [p for p in dict.fromkeys(d.prerequisites) if p in known_ids and p != sid]}
@@ -227,8 +260,8 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
         postings = {r: provider.fetch(r, limit=0) for r in provider.available_roles()}
     client = client or httpx.Client()
     data = _load(PROPOSALS)
-    skip = set(data["rejected"]) | {k.lower() for p in data["proposals"]
-                                    for k in (p["term"], p["skill"]["id"], p["skill"]["name"])}
+    names = lambda s: {k.lower() for k in (s["id"], s["name"], *s["aliases"])}
+    skip = set(data["rejected"]) | {k for p in data["proposals"] for k in names(p["skill"]) | {p["term"].lower()}}
     try:
         terms = {}
         for role, posts in postings.items():
@@ -238,7 +271,8 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
                     terms.setdefault(t.lower(), t)
         cands = []
         for low, term in terms.items():
-            if low in skip:
+            # all-lowercase terms were generic in the first live run (logs, alerting, runbooks, datasets)
+            if low in skip or term == low or JOB_TITLE.search(term):
                 continue
             hit = match_mention(term)
             if hit and hit[1] >= MATCH_FLOOR:
@@ -249,11 +283,13 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
             if max(per_role.values(), default=0) >= KEEP_SHARE:
                 best = max(per_role, key=per_role.get)
                 cands.append((term, per_role, hits[best][:5]))
-        cands.sort(key=lambda c: (-max(c[1].values()), c[0].lower()))
+        names_ = [c[0] for c in cands]
+        named = named_only(names_) & named_only(names_[::-1])  # generic words pass in one batching only
+        cands = sorted((c for c in cands if c[0] in named), key=lambda c: (-max(c[1].values()), c[0].lower()))
         if len(cands) > MAX_PROPOSALS:
             log.info("%d candidates over the cap dropped: %s", len(cands) - MAX_PROPOSALS,
                      ", ".join(c[0] for c in cands[MAX_PROPOSALS:]))
-        tax = _load(TAXONOMY)["skills"]
+        tax, subtopics = _load(TAXONOMY)["skills"], _load(SUBTOPICS)["skills"]
         known = {s["id"] for s in tax}
         new = []
         for term, per_role, ids in cands[:MAX_PROPOSALS]:
@@ -262,8 +298,13 @@ def propose(postings: dict[str, list[dict]] | None = None, client=None) -> int:
             except ValueError as e:
                 log.warning("could not draft %s: %s", term, e)
                 continue
+            found = problems(skill, subs, tax, subtopics)
+            if names(skill) & skip or any(f.startswith("already used by another skill") for f in found):
+                log.info("skipped %s: drafts to %s, already listed, proposed or rejected", term, skill["id"])
+                continue
+            skip |= names(skill)
             new.append({"term": term, "decision": "", "evidence": {"share": per_role, "postings": ids},
-                        "skill": skill, "subtopics": subs, "problems": problems(skill, subs, tax)})
+                        "skill": skill, "subtopics": subs, "problems": found})
     except LLMUnavailable as e:
         print(f"skill growth stopped, nothing written: {e}")
         return 1

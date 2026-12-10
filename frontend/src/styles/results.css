@@ -1,0 +1,106 @@
+/* Results page (components/Results.tsx, components/PathGraph.tsx).
+   Builds on the shared primitives in index.css; colours via tokens only. */
+
+/* Tab row: tabs on the left, sort select on the right */
+.res-tabrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.res-tabrow select { padding: 7px 32px 7px 12px; font-size: 0.85rem; margin-bottom: 6px; }
+.res-tabrow + .list-card { border-top-left-radius: 0; }
+
+/* Rows live in wrappers so the expanded card can wrap its own header */
+.res-item > .row { border-bottom: none; }
+.res-item:not(.row-open) + .res-item:not(.row-open) { border-top: 1px solid var(--divider); }
+.row-open > .row { padding: 2px 6px 4px; }
+.row.static { grid-template-columns: auto minmax(0, 1fr) auto; }
+.row .row-desc { display: block; white-space: nowrap; }
+.res-order { font-family: var(--font-mono); font-size: 0.85rem; }
+
+.res-big { font-size: 1.05rem; line-height: 1.45; margin-bottom: 10px; }
+.res-milestone { display: flex; gap: 8px; align-items: flex-start; }
+.res-milestone svg { flex: none; margin-top: 3px; color: var(--text-muted); }
+p.res-milestone:not(.res-big) { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 6px; }
+.res-muted { color: var(--text-muted); font-size: 0.85rem; }
+.res-gap-top { margin-top: 12px; }
+.res-empty { color: var(--text-muted); padding: 18px 6px; }
+
+.res-btn { display: inline-flex; align-items: center; gap: 6px; }
+.res-push { margin-left: auto; }
+
+.res-links { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+.res-links a { color: var(--text-main); font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.res-links a:hover { color: var(--primary-text); }
+
+.res-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 6px 0;
+  border-top: 1px solid var(--divider);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.res-attrib { margin-top: 12px; padding: 12px 6px 0; border-top: 1px solid var(--divider); }
+.res-attrib .hint { margin: 0; font-size: 0.82rem; }
+
+.res-profile { margin-top: 16px; padding: 16px 6px 4px; border-top: 1px solid var(--divider); }
+
+/* Side cards */
+.res-demand { margin-top: 14px; }
+.res-demand .kv-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-list { padding-left: 1.1rem; margin-bottom: 12px; font-size: 0.9rem; color: var(--text-muted); }
+.res-list li { margin: 4px 0; }
+.side-card .kv + .res-list { margin-top: 12px; }
+.res-quote { font-size: 0.95rem; line-height: 1.55; margin-bottom: 14px; }
+.res-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.res-advice { font-size: 0.9rem; line-height: 1.55; }
+.res-feed-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.res-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--primary-text);
+  text-decoration: none;
+}
+.res-apply:hover { text-decoration: underline; }
+
+/* Learning-path map card */
+.path-graph {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-card);
+  margin-top: 16px;
+  overflow: hidden;
+}
+.path-graph-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 18px 0;
+}
+.path-graph-head h2 { font-size: 1rem; font-weight: 600; }
+.path-graph-head span { color: var(--text-muted); font-size: 0.85rem; font-family: var(--font-mono); }
+.path-graph-note { color: var(--text-muted); font-size: 0.9rem; padding: 6px 18px 0; }
+.path-graph .rf-canvas { background: var(--surface-sunk); margin-top: 14px; border-top: 1px solid var(--divider); }
+.path-graph .react-flow__controls { border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--panel-border); }
+.path-graph .react-flow__controls-button { background: var(--panel-bg); border-bottom: 1px solid var(--panel-border); }
+.path-graph .react-flow__controls-button:hover { background: var(--surface-sunk); }
+.path-graph .react-flow__controls-button svg { fill: var(--text-main); }
+
+/* Long skill names wrap instead of pushing the chip out of the row */
+.results .row-title { min-width: 0; overflow-wrap: anywhere; }
+
+/* reactflow ships light-only defaults for these; keep them readable in dark mode */
+.path-graph .react-flow__handle { background: var(--text-faint); border-color: var(--panel-bg); }
+.path-graph .react-flow__attribution { background: transparent; }
+.path-graph .react-flow__attribution a { color: var(--text-faint); }

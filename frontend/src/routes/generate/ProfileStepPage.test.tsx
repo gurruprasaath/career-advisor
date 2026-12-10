@@ -25,7 +25,7 @@ describe('ProfileStepPage', () => {
   it('saves the submitted profile and navigates to the role step', async () => {
     renderPage()
     fireEvent.change(screen.getByPlaceholderText(/Final year CSE student/), { target: { value: 'I know Python' } })
-    fireEvent.click(screen.getByText('Continue →'))
+    fireEvent.click(screen.getByText('Continue'))
 
     await waitFor(() => expect(screen.getByText('Role Step')).toBeInTheDocument())
     expect(loadWizardState().profileInput).toEqual({ resume_text: 'I know Python', education: '', hours_per_week: 10 })

@@ -1,4 +1,5 @@
 import type { Subtopic } from '../api/types'
+import Icon from './icons'
 
 const LEVEL_LABEL: Record<Subtopic['level'], string> = {
   beginner: 'Beginner',
@@ -21,7 +22,7 @@ export default function SubtopicList({ subtopics, roadmapUrl }: { subtopics: Sub
       )}
       {roadmapUrl && (
         <a className="resource" href={roadmapUrl} target="_blank" rel="noreferrer">
-          🗺 See on roadmap.sh ↗
+          See on roadmap.sh <Icon name="external" size={14} />
         </a>
       )}
     </div>

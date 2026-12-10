@@ -40,7 +40,7 @@ describe('RoleStepPage', () => {
 
     await waitFor(() => expect(screen.getByText('Data Engineer')).toBeInTheDocument())
     fireEvent.click(screen.getByText('Data Engineer'))
-    fireEvent.click(screen.getByText('Run the advisor →'))
+    fireEvent.click(screen.getByText('Run the advisor'))
 
     await waitFor(() => expect(screen.getByText('Analysis Step')).toBeInTheDocument())
     expect(loadWizardState().role).toBe('Data Engineer')

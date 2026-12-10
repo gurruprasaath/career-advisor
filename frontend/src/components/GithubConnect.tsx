@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSyncGithub } from '../api/github'
+import { SideCard } from './ui'
 
 export default function GithubConnect() {
   const [username, setUsername] = useState('')
@@ -16,15 +17,14 @@ export default function GithubConnect() {
   }
 
   return (
-    <div className="panel" style={{ marginBottom: '1.5rem' }}>
-      <h2>Connect GitHub</h2>
-      <p className="hint">We read your public repos' languages as evidence you've practiced a skill. No login required.</p>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        <input className="input-field" placeholder="GitHub username" value={username}
-               onChange={(e) => setUsername(e.target.value)} style={{ maxWidth: 300 }} />
-        <button className="primary-button" onClick={sync}>Sync</button>
-      </div>
-      {status && <p className="hint">{status}</p>}
-    </div>
+    <SideCard title="GitHub">
+      <p className="connect-hint">We read your public repos' languages as evidence you've practiced a skill. No login required.</p>
+      <form className="connect-form" onSubmit={(e) => { e.preventDefault(); sync() }}>
+        <input className="input-field" placeholder="GitHub username" aria-label="GitHub username" value={username}
+               onChange={(e) => setUsername(e.target.value)} />
+        <button type="submit" className="secondary-button" disabled={syncGithub.isPending}>Sync</button>
+      </form>
+      {status && <p className="connect-status" role="status">{status}</p>}
+    </SideCard>
   )
 }

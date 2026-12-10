@@ -22,7 +22,7 @@ describe('ProfileForm', () => {
 
   it('disables Continue until background text is entered', () => {
     renderForm()
-    expect(screen.getByText('Continue →')).toBeDisabled()
+    expect(screen.getByText('Continue')).toBeDisabled()
   })
 
   it('submits the entered background, education, and hours', () => {
@@ -32,7 +32,7 @@ describe('ProfileForm', () => {
     fireEvent.change(screen.getByPlaceholderText(/Final year CSE student/), { target: { value: 'I know Python' } })
     fireEvent.change(screen.getByPlaceholderText(/B.Tech Computer Science/), { target: { value: 'B.Tech CSE' } })
     fireEvent.change(screen.getByDisplayValue('10'), { target: { value: '15' } })
-    fireEvent.click(screen.getByText('Continue →'))
+    fireEvent.click(screen.getByText('Continue'))
 
     expect(onSubmit).toHaveBeenCalledWith({ resume_text: 'I know Python', education: 'B.Tech CSE', hours_per_week: 15 })
   })
@@ -45,7 +45,7 @@ describe('ProfileForm', () => {
 
     fireEvent.drop(screen.getByText(/Drop your resume PDF here/), { dataTransfer: { files: [pdfFile()] } })
 
-    await waitFor(() => expect(screen.getByText('✓ Extracted 21 characters from resume.pdf.')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Extracted 21 characters from resume.pdf.')).toBeInTheDocument())
     expect(screen.getByDisplayValue('Extracted resume text')).toBeInTheDocument()
     expect(screen.queryByText(/Drop your resume PDF here/)).not.toBeInTheDocument()
   })
@@ -59,7 +59,7 @@ describe('ProfileForm', () => {
     fireEvent.drop(screen.getByText(/Drop your resume PDF here/), { dataTransfer: { files: [pdfFile()] } })
 
     await waitFor(() => expect(screen.getByText('Failed to extract PDF: could not read PDF')).toBeInTheDocument())
-    expect(screen.queryByText(/✓ Extracted/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Extracted \d/)).not.toBeInTheDocument()
   })
 
   it('Remove clears the confirmation back to the drop-zone', async () => {

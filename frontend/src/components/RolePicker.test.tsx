@@ -9,7 +9,7 @@ describe('RolePicker', () => {
       <RolePicker roles={['Data Analyst', 'Backend Engineer']} selected="" onSelect={onSelect}
                   onBack={vi.fn()} onAnalyse={vi.fn()} loadError="" />
     )
-    expect(screen.getByText('Run the advisor →')).toBeDisabled()
+    expect(screen.getByText('Run the advisor')).toBeDisabled()
 
     fireEvent.click(screen.getByText('Backend Engineer'))
     expect(onSelect).toHaveBeenCalledWith('Backend Engineer')
@@ -18,7 +18,7 @@ describe('RolePicker', () => {
       <RolePicker roles={['Data Analyst', 'Backend Engineer']} selected="Backend Engineer" onSelect={onSelect}
                   onBack={vi.fn()} onAnalyse={vi.fn()} loadError="" />
     )
-    expect(screen.getByText('Run the advisor →')).not.toBeDisabled()
+    expect(screen.getByText('Run the advisor')).not.toBeDisabled()
   })
 
   it('shows the role-load error when present', () => {

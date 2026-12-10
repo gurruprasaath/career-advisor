@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useRoles } from '../../api/advise'
 import RolePicker from '../../components/RolePicker'
+import { PageHead } from '../../components/ui'
 import WizardSteps from './WizardSteps'
 import { loadWizardState, saveWizardState } from './wizardStorage'
 
@@ -27,6 +28,8 @@ export default function RoleStepPage() {
   return (
     <>
       <WizardSteps current={1} />
+      <PageHead title="Pick your target role"
+        subtitle="The market demand agent analyses job postings for this role and builds an evidence-backed demand profile." />
       {adviseError && <div className="error-box">Advisor failed: {adviseError}</div>}
       <RolePicker
         roles={rolesData?.roles ?? []}

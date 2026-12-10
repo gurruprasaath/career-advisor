@@ -38,7 +38,7 @@ describe('RepoAnalysisPage', () => {
 
     fireEvent.change(screen.getByPlaceholderText('GitHub Username (e.g. torvalds)'), { target: { value: 'octocat' } })
     fireEvent.change(screen.getByPlaceholderText('Repository Name (e.g. linux)'), { target: { value: 'Hello-World' } })
-    fireEvent.click(screen.getByText('Analyze'))
+    fireEvent.click(screen.getByText('Analyze repository'))
 
     // "Already analyzed" also appears as the static history-list label, so match
     // the status message's own wording (the "(" only appears there).
@@ -47,6 +47,6 @@ describe('RepoAnalysisPage', () => {
     // The only network call made is the initial GET /api/github/repos list —
     // clicking Analyze on a known repo must never hit the analyze endpoint.
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('/analyze'), expect.anything())
-    expect(screen.getByText('Ask a question about the code!')).toBeInTheDocument()
+    expect(screen.getByText('Ask a question about the code.')).toBeInTheDocument()
   })
 })

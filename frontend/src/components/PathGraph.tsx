@@ -21,17 +21,17 @@ export default function PathGraph({ path }: { path: LearningPath | null }) {
       position: { x: i % 2 === 0 ? LEFT_X : RIGHT_X, y: i * ROW_HEIGHT + TOP_PADDING },
       data: {
         label: (
-          <div style={{ padding: '10px', textAlign: 'center' }}>
-            <strong>{step.order}. {step.skill_name}</strong>
-            <div style={{ fontSize: '0.8rem', color: '#b8461f', marginTop: '4px', fontWeight: 600 }}>
+          <div style={{ padding: '8px', textAlign: 'center' }}>
+            <strong style={{ fontWeight: 600 }}>{step.order}. {step.skill_name}</strong>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
               {step.estimated_weeks} weeks
             </div>
           </div>
         ),
       },
       style: {
-        background: '#ffffff', color: '#241d12', border: '1.5px solid #241d12',
-        borderRadius: '10px', width: NODE_WIDTH, boxShadow: '2px 2px 0 rgba(36,29,18,0.08)',
+        background: 'var(--panel-bg)', color: 'var(--text-main)', border: '1px solid var(--panel-border)',
+        borderRadius: 'var(--radius-row)', width: NODE_WIDTH, boxShadow: 'var(--shadow-sm)',
       },
     }))
 
@@ -41,9 +41,8 @@ export default function PathGraph({ path }: { path: LearningPath | null }) {
         id: `e-${path.steps[i].skill_id}-${path.steps[i + 1].skill_id}`,
         source: path.steps[i].skill_id,
         target: path.steps[i + 1].skill_id,
-        animated: true,
-        style: { stroke: '#d15633', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#d15633' },
+        style: { stroke: 'var(--text-faint)', strokeWidth: 1.5 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--text-faint)' },
       })
     }
 
@@ -57,17 +56,18 @@ export default function PathGraph({ path }: { path: LearningPath | null }) {
   if (!path) return null
 
   return (
-    <div className="panel" style={{ padding: 0 }}>
-      <div style={{ padding: '20px', borderBottom: '1px solid #e8dcc4', background: 'var(--panel-bg)' }}>
-        <h2 style={{ margin: 0 }}>Interactive Learning Path ({path.total_weeks} weeks)</h2>
-        <p className="hint" style={{ margin: 0 }}>{path.rationale}</p>
+    <section className="path-graph">
+      <div className="path-graph-head">
+        <h2>Learning path map</h2>
+        <span>{path.total_weeks} weeks</span>
       </div>
+      {path.rationale && <p className="path-graph-note">{path.rationale}</p>}
       <div className="rf-canvas" style={{ width: '100%', height: `${canvasHeight}px` }}>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODE_TYPES} edgeTypes={EDGE_TYPES} fitView>
-          <Background color="#e8dcc4" gap={16} />
-          <Controls />
+          <Background gap={20} />
+          <Controls showInteractive={false} />
         </ReactFlow>
       </div>
-    </div>
+    </section>
   )
 }

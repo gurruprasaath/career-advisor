@@ -1,3 +1,5 @@
+import Icon from './icons'
+
 export default function RolePicker({ roles, selected, onSelect, onBack, onAnalyse, loadError }: {
   roles: string[]
   selected: string
@@ -7,28 +9,28 @@ export default function RolePicker({ roles, selected, onSelect, onBack, onAnalys
   loadError: string
 }) {
   return (
-    <div className="panel">
-      <h2>2 · Pick your target role</h2>
-      <p className="hint">
-        The Market Demand Agent will analyse job postings for this role and build an
-        evidence-backed demand profile.
-      </p>
+    <div className="panel wizard-card">
       {loadError && <div className="error-box">Could not load roles: {loadError}</div>}
       <div className="role-grid">
         {roles.map((r) => (
           <button
             key={r}
+            type="button"
             className={`role-card ${selected === r ? 'selected' : ''}`}
+            aria-pressed={selected === r}
             onClick={() => onSelect(r)}
           >
-            {r}
+            <Icon name="briefcase" size={18} />
+            <span className="role-name">{r}</span>
+            {selected === r && <Icon name="check" size={16} />}
           </button>
         ))}
       </div>
-      <div>
-        <button className="ghost" onClick={onBack}>← Back</button>
-        <button className="primary" disabled={!selected} onClick={onAnalyse}>
-          Run the advisor →
+      <div className="wizard-actions">
+        <button type="button" className="secondary-button" onClick={onBack}>Back</button>
+        <button type="button" className="primary-button" disabled={!selected} onClick={onAnalyse}>
+          Run the advisor
+          <Icon name="chevronRight" size={16} />
         </button>
       </div>
     </div>

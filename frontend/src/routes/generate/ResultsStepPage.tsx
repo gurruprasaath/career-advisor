@@ -32,7 +32,7 @@ export default function ResultsStepPage() {
   return (
     <>
       <WizardSteps current={3} />
-      <Results result={job.result} journeyId={job.journey_id} onRestart={restart} />
+      <Results result={job.result} journeyId={job.journey_id} events={job.events} onRestart={restart} />
     </>
   )
 }

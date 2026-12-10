@@ -57,10 +57,10 @@ describe('StepTracker', () => {
     renderStep()
 
     // Run for 2 minutes, then pause.
-    fireEvent.click(screen.getByText('▶ Start timer'))
+    fireEvent.click(screen.getByText('Start timer'))
     await act(() => vi.advanceTimersByTimeAsync(120_000))
-    expect(screen.getByText('⏸ Stop (2m0s)')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('⏸ Stop (2m0s)'))
+    expect(screen.getByText('Stop (2m0s)')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Stop (2m0s)'))
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/tracker/step/1/progress',
@@ -68,15 +68,15 @@ describe('StepTracker', () => {
     )
 
     // Resume: the display must continue from 2m0s, not restart at 0.
-    fireEvent.click(screen.getByText('▶ Start timer'))
+    fireEvent.click(screen.getByText('Start timer'))
     await act(() => vi.advanceTimersByTimeAsync(1_000))
-    expect(screen.getByText('⏸ Stop (2m1s)')).toBeInTheDocument()
+    expect(screen.getByText('Stop (2m1s)')).toBeInTheDocument()
 
     // Run 59 more seconds (total 3m0s elapsed), then pause again — only the
     // NEW minute since the last save should be sent, not the full total
     // (which would double-count the first 2 minutes on the server).
     await act(() => vi.advanceTimersByTimeAsync(59_000))
-    fireEvent.click(screen.getByText('⏸ Stop (3m0s)'))
+    fireEvent.click(screen.getByText('Stop (3m0s)'))
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/tracker/step/1/progress',
@@ -95,7 +95,7 @@ describe('StepTracker', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     renderStep()
-    fireEvent.click(screen.getByText('Take Quiz'))
+    fireEvent.click(screen.getByText('Take quiz'))
     fireEvent.click(await screen.findByLabelText('a'))
     fireEvent.click(screen.getByText('Submit'))
 

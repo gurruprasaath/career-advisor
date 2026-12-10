@@ -3,6 +3,8 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { currentUserEmail } from '../api/session'
 import { useAnalyzedRepos, useAnalyzeRepo, useChatRepo } from '../api/github'
+import { Monogram, PageHead, SideCard } from '../components/ui'
+import '../styles/pages.css'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -65,7 +67,7 @@ export default function RepoAnalysisPage() {
     setAnalyzed(false)
     analyzeRepo.mutate({ username, repoName: repo }, {
       onSuccess: (res) => {
-        setStatus(`Success! Indexed ${res.files_processed} files.`)
+        setStatus(`Indexed ${res.files_processed} files.`)
         setAnalyzed(true)
         setChatHistory(loadChatHistory(username, repo))
       },
@@ -95,79 +97,94 @@ export default function RepoAnalysisPage() {
     })
   }
 
+  const statusIsError = status.startsWith('Error')
+
   return (
-    <div className="panel" style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <h2>GitHub Repository Analysis</h2>
-      <p className="hint">Enter a public GitHub repository to download its source code and chat with it locally using AI RAG.</p>
+    <>
+      <PageHead
+        title="GitHub analysis"
+        subtitle="Index a public repository and ask questions about its code."
+      />
+      <div className="workspace">
+        <div>
+          <section className="panel">
+            <h2>Analyze a repository</h2>
+            <p className="hint">Enter the owner and name of a public GitHub repository.</p>
+            <div className="repo-form">
+              <input className="input-field" aria-label="GitHub username" placeholder="GitHub Username (e.g. torvalds)" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <input className="input-field" aria-label="Repository name" placeholder="Repository Name (e.g. linux)" value={repo} onChange={(e) => setRepo(e.target.value)} />
+              <button className="primary-button" onClick={handleAnalyze} disabled={analyzeRepo.isPending}>Analyze repository</button>
+            </div>
+            {status && <div className={`repo-status ${statusIsError ? 'error-box' : 'hint'}`} role="status">{status}</div>}
+          </section>
 
-      {analyzedRepos && analyzedRepos.length > 0 && (
-        <div className="repo-history">
-          <strong>Already analyzed</strong>
-          <ul>
-            {analyzedRepos.map((r) => (
-              <li key={`${r.username}/${r.repo_name}`}>
-                <a href="#" onClick={(e) => { e.preventDefault(); openFromHistory(r.username, r.repo_name) }}>
-                  {r.username}/{r.repo_name}
-                </a>{' '}
-                — {r.file_count} files, analyzed {new Date(r.analyzed_at).toLocaleString()}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '1rem' }}>
-        <input className="input-field" placeholder="GitHub Username (e.g. torvalds)" value={username} onChange={(e) => setUsername(e.target.value)} />
-        <input className="input-field" placeholder="Repository Name (e.g. linux)" value={repo} onChange={(e) => setRepo(e.target.value)} />
-        <button className="primary-button" onClick={handleAnalyze}>Analyze</button>
-      </div>
-
-      {status && <div className="hint" style={{ marginBottom: '1rem' }}>{status}</div>}
-
-      {analyzed && (
-        <div style={{ border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '1rem' }}>
-          <div style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '1rem' }}>
-            {chatHistory.length === 0 && <p className="hint">Ask a question about the code!</p>}
-            {chatHistory.map((msg, i) => (
-              <div key={i} style={{ marginBottom: '1rem', textAlign: msg.role === 'user' ? 'right' : 'left' }}>
-                <div style={{
-                  display: 'inline-block', padding: '0.5rem 1rem', borderRadius: '10px',
-                  background: msg.role === 'user' ? 'var(--primary)' : 'var(--bg-main)',
-                  color: msg.role === 'user' ? 'white' : 'var(--text-main)',
-                  border: msg.role === 'user' ? 'none' : '1px solid var(--panel-border)',
-                  whiteSpace: 'pre-wrap', textAlign: 'left',
-                }}>
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                    components={{
-                      p: ({ ...props }) => <p style={{ margin: '0 0 0.5rem 0' }} {...props} />,
-                      ul: ({ ...props }) => <ul style={{ margin: '0 0 0.5rem 1rem', padding: 0 }} {...props} />,
-                      ol: ({ ...props }) => <ol style={{ margin: '0 0 0.5rem 1rem', padding: 0 }} {...props} />,
-                      li: ({ ...props }) => <li style={{ marginBottom: '0.25rem' }} {...props} />,
-                      code: ({ className, ...props }) =>
-                        className?.includes('language-')
-                          ? <code style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace", background: 'rgba(36,29,18,0.08)', padding: '0.5rem', borderRadius: '6px', overflowX: 'auto' }} className={className} {...props} />
-                          : <code style={{ fontFamily: "'IBM Plex Mono', monospace", background: 'rgba(36,29,18,0.08)', padding: '0.1rem 0.3rem', borderRadius: '4px' }} {...props} />,
-                    }}
-                  >
-                    {msg.text}
-                  </ReactMarkdown>
-                </div>
+          {analyzed && (
+            <section className="panel">
+              <h2>Chat with {username}/{repo}</h2>
+              <div className="chat-log">
+                {chatHistory.length === 0 && <p className="hint">Ask a question about the code.</p>}
+                {chatHistory.map((msg, i) => (
+                  <div key={i} className={`chat-msg ${msg.role}`}>
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        code: ({ className, ...props }) =>
+                          className?.includes('language-')
+                            ? <code className={`code-block ${className ?? ''}`} {...props} />
+                            : <code className="code-inline" {...props} />,
+                      }}
+                    >
+                      {msg.text}
+                    </ReactMarkdown>
+                  </div>
+                ))}
+                {chatRepo.isPending && <div className="hint">Thinking...</div>}
               </div>
-            ))}
-            {chatRepo.isPending && <div className="hint">Thinking...</div>}
-          </div>
-          <form onSubmit={handleChat} style={{ display: 'flex', gap: '10px' }}>
-            <input
-              className="input-field" style={{ flex: 1 }} value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. Where is the database connection setup?"
-              disabled={chatRepo.isPending}
-            />
-            <button className="primary-button" type="submit" disabled={chatRepo.isPending || !query.trim()}>Send</button>
-          </form>
+              <form className="chat-form" onSubmit={handleChat}>
+                <input
+                  className="input-field" value={query} aria-label="Question about the code"
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="e.g. Where is the database connection setup?"
+                  disabled={chatRepo.isPending}
+                />
+                <button className="primary-button" type="submit" disabled={chatRepo.isPending || !query.trim()}>Send</button>
+              </form>
+            </section>
+          )}
         </div>
-      )}
-    </div>
+
+        <aside>
+          {analyzedRepos && analyzedRepos.length > 0 && (
+            <SideCard title="Already analyzed" aside={analyzedRepos.length}>
+              <div className="feed">
+                {analyzedRepos.map((r) => (
+                  <button type="button" className="feed-item" key={`${r.username}/${r.repo_name}`}
+                    onClick={() => openFromHistory(r.username, r.repo_name)}>
+                    <Monogram text={r.username} small />
+                    <span style={{ minWidth: 0 }}>
+                      <span className="feed-title" style={{ display: 'block' }}>{r.username}/{r.repo_name}</span>
+                      <span className="feed-sub" style={{ display: 'block' }}>{r.file_count} files indexed</span>
+                    </span>
+                    <span className="feed-time" title={new Date(r.analyzed_at).toLocaleString()}>
+                      {new Date(r.analyzed_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </SideCard>
+          )}
+          <SideCard title="How it works">
+            <ol className="how-list">
+              {[
+                'Downloads the repository from GitHub as a zip.',
+                'Skips images, archives and lock files, up to 2,000 files.',
+                'Splits each file into 1,000-character chunks and indexes them.',
+                'Answers each question from the 5 most relevant chunks.',
+              ].map((t, i) => <li key={i}><span className="step-num">0{i + 1}</span><span>{t}</span></li>)}
+            </ol>
+          </SideCard>
+        </aside>
+      </div>
+    </>
   )
 }

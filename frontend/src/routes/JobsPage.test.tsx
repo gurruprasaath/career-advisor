@@ -35,7 +35,7 @@ describe('JobsPage', () => {
     renderPage()
 
     await waitFor(() => expect(screen.getByText('Generate a learning path first to get job recommendations.')).toBeInTheDocument())
-    expect(screen.getByText('Generate Path →')).toBeInTheDocument()
+    expect(screen.getByText('Generate path')).toBeInTheDocument()
   })
 
   it('renders ranked job matches with matched skills and an apply link', async () => {
@@ -49,10 +49,10 @@ describe('JobsPage', () => {
 
     renderPage()
 
-    await waitFor(() => expect(screen.getByText(/Backend Engineer — Acme/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Backend Engineer')).toBeInTheDocument())
     expect(screen.getByText('Python')).toBeInTheDocument()
     expect(screen.getByText('Docker')).toBeInTheDocument()
-    expect(screen.getByText('🔗 Apply')).toHaveAttribute('href', 'https://example.com/job-a')
+    expect(screen.getByRole('link', { name: 'Apply' })).toHaveAttribute('href', 'https://example.com/job-a')
   })
 
   it('does not show pagination controls when everything fits on one page', async () => {
@@ -62,8 +62,8 @@ describe('JobsPage', () => {
 
     renderPage()
 
-    await waitFor(() => expect(screen.getByText(/Role 0 — Acme/)).toBeInTheDocument())
-    expect(screen.queryByText('Next →')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Role 0')).toBeInTheDocument())
+    expect(screen.queryByText('Next')).not.toBeInTheDocument()
   })
 
   it('paginates 10 per page and Next/Prev move between pages', async () => {
@@ -73,22 +73,22 @@ describe('JobsPage', () => {
 
     renderPage()
 
-    await waitFor(() => expect(screen.getByText(/Role 0 — Acme/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Role 0')).toBeInTheDocument())
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
-    expect(screen.queryByText(/Role 10 — Acme/)).not.toBeInTheDocument()
-    expect(screen.getByText('← Prev')).toBeDisabled()
+    expect(screen.queryByText('Role 10')).not.toBeInTheDocument()
+    expect(screen.getByText('Previous')).toBeDisabled()
 
-    fireEvent.click(screen.getByText('Next →'))
-    await waitFor(() => expect(screen.getByText(/Role 10 — Acme/)).toBeInTheDocument())
+    fireEvent.click(screen.getByText('Next'))
+    await waitFor(() => expect(screen.getByText('Role 10')).toBeInTheDocument())
     expect(screen.getByText('Page 2 of 3')).toBeInTheDocument()
-    expect(screen.queryByText(/Role 0 — Acme/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Role 0')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('Next →'))
-    await waitFor(() => expect(screen.getByText(/Role 20 — Acme/)).toBeInTheDocument())
+    fireEvent.click(screen.getByText('Next'))
+    await waitFor(() => expect(screen.getByText('Role 20')).toBeInTheDocument())
     expect(screen.getByText('Page 3 of 3')).toBeInTheDocument()
-    expect(screen.getByText('Next →')).toBeDisabled()
+    expect(screen.getByText('Next')).toBeDisabled()
 
-    fireEvent.click(screen.getByText('← Prev'))
-    await waitFor(() => expect(screen.getByText(/Role 10 — Acme/)).toBeInTheDocument())
+    fireEvent.click(screen.getByText('Previous'))
+    await waitFor(() => expect(screen.getByText('Role 10')).toBeInTheDocument())
   })
 })

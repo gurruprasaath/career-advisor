@@ -1,11 +1,21 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { clearClientState } from './api/session'
+import { clearClientState, currentUserEmail } from './api/session'
 import HealthPill from './components/HealthPill'
+import Icon, { type IconName } from './components/icons'
+import { Monogram } from './components/ui'
+
+const LINKS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/generate', label: 'Generate path', icon: 'route' },
+  { to: '/tracker', label: 'Learning tracker', icon: 'checklist' },
+  { to: '/repo-analysis', label: 'GitHub analysis', icon: 'github' },
+  { to: '/jobs', label: 'Job matches', icon: 'briefcase' },
+]
 
 export default function AppShell() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const email = currentUserEmail()
 
   const logout = () => {
     clearClientState(queryClient)
@@ -13,30 +23,40 @@ export default function AppShell() {
   }
 
   return (
-    <>
-      <header className="app-header">
-        <h1>Autonomous Career Advisor</h1>
-        <HealthPill />
-        <p>Multi-agent skill gap analysis &amp; verified learning path generation</p>
-      </header>
+    <div className="shell">
+      <aside className="rail">
+        <div className="rail-logo" aria-label="Autonomous Career Advisor" role="img">C</div>
+        <nav aria-label="Main" style={{ display: 'contents' }}>
+          {LINKS.map((l) => (
+            <NavLink key={l.to} to={l.to} aria-label={l.label} data-label={l.label}
+              className={({ isActive }) => `rail-btn ${isActive ? 'active' : ''}`}>
+              <Icon name={l.icon} />
+            </NavLink>
+          ))}
+        </nav>
+        <div className="rail-foot">
+          <button className="rail-btn" onClick={logout} aria-label="Log out" data-label="Log out">
+            <Icon name="logout" />
+          </button>
+        </div>
+      </aside>
 
-      <nav className="app-nav">
-        <NavLink to="/generate" className={({ isActive }) => `secondary-button ${isActive ? 'active' : ''}`}>
-          Generate Path
-        </NavLink>
-        <NavLink to="/tracker" className={({ isActive }) => `secondary-button ${isActive ? 'active' : ''}`}>
-          My Learning Tracker
-        </NavLink>
-        <NavLink to="/repo-analysis" className={({ isActive }) => `secondary-button ${isActive ? 'active' : ''}`}>
-          GitHub Analysis
-        </NavLink>
-        <NavLink to="/jobs" className={({ isActive }) => `secondary-button ${isActive ? 'active' : ''}`}>
-          Job Matches
-        </NavLink>
-        <button className="secondary-button" onClick={logout}>Logout</button>
-      </nav>
-
-      <Outlet />
-    </>
+      <main className="content">
+        <div className="content-inner">
+          <div className="topbar">
+            <div className="topbar-context">
+              <strong>Autonomous Career Advisor</strong>
+              <span aria-hidden>·</span>
+              <span>Multi-agent skill gap analysis</span>
+            </div>
+            <div className="topbar-right">
+              <HealthPill />
+              {email && <span title={email}><Monogram text={email.split('@')[0]} /></span>}
+            </div>
+          </div>
+          <Outlet />
+        </div>
+      </main>
+    </div>
   )
 }

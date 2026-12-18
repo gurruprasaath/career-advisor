@@ -23,14 +23,16 @@ def _outcome():
 def test_loop_returns_delivered_path_and_the_raw_plan(monkeypatch):
     monkeypatch.setattr(graph, "build_path", lambda *a, **k: (RAW, []))
     monkeypatch.setattr(graph, "verify_plan", lambda *a: _outcome())
-    path, critique, revisions, attempts, raw = C.plan_verify_loop(PROFILE, GAPS, verify=True)
+    final, attempts, raw = C._run_loop(PROFILE, GAPS, verify=True)
+    path, critique, revisions = final["path"], final.get("critique"), final.get("revisions", 0)
     assert path == DELIVERED and raw == RAW and path != raw
     assert critique.passed and revisions == 0 and attempts == [{"mean": 4.5, "passed": True}]
 
 
 def test_loop_without_verify_delivers_the_raw_plan(monkeypatch):
     monkeypatch.setattr(graph, "build_path", lambda *a, **k: (RAW, []))
-    path, _, _, attempts, raw = C.plan_verify_loop(PROFILE, GAPS, verify=False)
+    final, attempts, raw = C._run_loop(PROFILE, GAPS, verify=False)
+    path = final["path"]
     assert path == raw == RAW and attempts == []
 
 
@@ -41,6 +43,21 @@ def test_run_system_row_is_json_and_keeps_both_plans(monkeypatch):
     row = json.loads(json.dumps(row))
     assert LearningPath(**row["raw_path"]) == RAW and LearningPath(**row["path"]) == DELIVERED
     assert row["repairs"] == ["dropped git"] and row["set_aside"][0]["skill_id"] == "git"
+
+
+def test_evaluate_scores_a_verifying_condition_with_its_set_aside_ids(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(C, "get_profile", lambda *a: (PROFILE, []))
+    monkeypatch.setattr(C, "market_and_gaps", lambda *a: (type("D", (), {"postings_analysed": 0})(), GAPS))
+    monkeypatch.setattr(C, "run_system", lambda *a: {"plan": {"steps": [], "total_weeks": 0},
+                                                     "set_aside": [{"skill_id": "git"}]})
+    monkeypatch.setattr(C, "score_plan", lambda plan, g, p, **kw: seen.update(kw) or {})
+    C.evaluate("full", "R", "k", {})
+    assert seen == {"set_aside_ids": frozenset({"git"})}
+    monkeypatch.setattr(C, "run_system", lambda *a: {"plan": {"steps": [], "total_weeks": 0}})
+    seen.clear()
+    C.evaluate("no_verifier", "R", "k", {})
+    assert seen == {"set_aside_ids": frozenset()}
 
 
 def test_no_rule_caps_means_no_rules_and_restores_both_functions():

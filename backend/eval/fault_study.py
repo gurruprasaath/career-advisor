@@ -5,7 +5,8 @@
     .venv\\Scripts\\python -m eval.fault_study --stage judge    # (c) offline judge (full view); only after qwen is complete
     .venv\\Scripts\\python -m eval.fault_study --stage report   # fault_injection_v2.json + .md
 
-Cases come from the `full` rows of matrix_v2.jsonl: each row's `raw_path` is one clean case, plus one case per fault
+Cases come from the last successful `full` row per (role, profile) of matrix_v2.jsonl (a row whose gap report no longer
+rebuilds the same top 5 is left out and listed in case_errors.json): each row's `raw_path` is one clean case, plus one case per fault
 kind that applies. Natural flags (rule issues on the clean plans) go to natural_flags.json for hand labelling; labels
 are read from natural_labels.json ({"plan_id|kind|skill_id": "real" | "false_alarm"}). Importing runs nothing.
 """
@@ -103,7 +104,8 @@ def _mean(xs: list) -> float | None:
     return round(sum(xs) / len(xs), 3) if xs else None
 
 
-def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, str]) -> dict:
+def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, str],
+              case_errors: list[dict] = ()) -> dict:
     llm_rows = latest(llm_rows)
     rules_by_case = {(r["plan_id"], r["fault"]): r for r in rules_rows}
     combined = [{**j, "verifier": "rules_or_judge",
@@ -114,9 +116,15 @@ def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, st
     clean = [r for r in rules_rows if r["fault"] == "clean"]
     flags = natural_flags(rules_rows)
     outcomes = {k: {"repaired": 0, "set_aside": 0, "not_handled": 0} for k in FAULT_KINDS}
+    sees = {k: [] for k in FAULT_KINDS}
     for r in rules_rows:
         if r["fault"] != "clean":
             outcomes[r["fault"]][r["outcome"]] += 1
+            if "checker_sees_fault" in r:
+                sees[r["fault"]].append(bool(r["checker_sees_fault"]))
+
+    def mean_of(key):  # rows written before a field existed are left out
+        return _mean([r[key] for r in rules_rows if r.get(key) is not None])
 
     def seconds(v):
         return [r["seconds"] for r in llm_rows if r["verifier"] == v and not r.get("error")]
@@ -127,7 +135,9 @@ def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, st
 
     return {
         "cases": {"plans": len(clean), "clean": len(clean),
-                  "faulty": dict(Counter(r["fault"] for r in rules_rows if r["fault"] != "clean"))},
+                  "faulty": {k: 0 for k in FAULT_KINDS} | dict(Counter(r["fault"] for r in rules_rows
+                                                                        if r["fault"] != "clean")),
+                  "errors": list(case_errors)},
         "recall": {v: recall(verdicts, v) for v in VERIFIERS},
         "errors": {v: sum(1 for r in llm_rows if r["verifier"] == v and r.get("error")) for v in ("llm_only", "judge")},
         "clean_flag_rate": {v: clean_flag_rate(v) for v in VERIFIERS},
@@ -138,6 +148,10 @@ def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, st
                         "held_out": false_alarm_rate([f for f in flags if f["role"] in HELD_OUT_ROLES], labels)},
         "false_pass": _rate(sum(r["false_pass"] for r in rules_rows), len(rules_rows)),
         "false_pass_no_verifier": _rate(sum(r["no_verifier_false_pass"] for r in rules_rows), len(rules_rows)),
+        # non-vacuity: plans really shrink or grow, and the independent checker does see each injected fault
+        "plan_size": {k: mean_of(k) for k in ("n_steps_raw", "n_steps_delivered", "n_set_aside",
+                                              "coverage_after_set_aside")},
+        "checker_sees_fault": {k: round(sum(v) / len(v), 4) if v else None for k, v in sees.items()},
         "outcomes": outcomes,
         "latency": {"repair_ms_mean": _mean([r["repair_ms"] for r in rules_rows]),
                     "repair_ms_max": max((r["repair_ms"] for r in rules_rows), default=None),
@@ -148,10 +162,12 @@ def summarise(rules_rows: list[dict], llm_rows: list[dict], labels: dict[str, st
 
 def to_markdown(s: dict) -> str:
     kinds = list(FAULT_KINDS)
-    fp, fb = s["false_pass"], s["false_pass_no_verifier"]
+    fp, fb, ps = s["false_pass"], s["false_pass_no_verifier"], s["plan_size"]
     lines = [
         "# Fault study (v2 piece 2)", "",
         f"{s['cases']['plans']} clean raw plans; faulty cases per kind: {s['cases']['faulty']}.", "",
+        *([f"Matrix rows left out (gap report could not be rebuilt): {s['cases']['errors']}", ""]
+          if s["cases"].get("errors") else []),
         "## Recall per fault kind", "",
         "| verifier | " + " | ".join(kinds) + " | clean plans flagged |",
         "|---" * (len(kinds) + 2) + "|",
@@ -173,6 +189,8 @@ def to_markdown(s: dict) -> str:
         f"rate {fp['rate']}. A false pass = the independent checker (eval/metrics.score_plan) flags a delivered step, "
         "or reports an uncovered top-5 gap that was not set aside, or a total over the hour-scaled cap.",
         f"- No verifier (raw plan delivered as-is): {fb['numerator']} / {fb['denominator']}, rate {fb['rate']}.",
+        f"- Mean steps per plan: raw {ps['n_steps_raw']}, delivered {ps['n_steps_delivered']}, "
+        f"set aside {ps['n_set_aside']}; mean top-5 coverage after set-aside {ps['coverage_after_set_aside']}.",
         "- Week caps are now hour-scaled, so total-week violation counts differ from earlier (unscaled) results.", "",
         "## Natural faults and false alarms", "",
         f"- Natural fault rate: {s['natural']['plans_with_flags']} / {s['natural']['plans']} clean plans "
@@ -182,9 +200,13 @@ def to_markdown(s: dict) -> str:
         f"- False-alarm rate, held-out roles: {fh['false_alarm']} / {fh['labelled']} labelled ({fh['rate']}); "
         f"{fh['unlabelled']} unlabelled.", "",
         "## Repaired versus set aside (injected step)", "",
-        "| fault | repaired | set aside | not handled |", "|---|---|---|---|",
+        "checker sees fault = the independent checker flags the injected step (or reports it uncovered) in the raw "
+        "faulty plan; it should be 1.00 for every kind, or a zero false-pass count means nothing.", "",
+        "| fault | repaired | set aside | not handled | checker sees fault |", "|---|---|---|---|---|",
     ]
-    lines += [f"| {k} | {o['repaired']} | {o['set_aside']} | {o['not_handled']} |" for k, o in s["outcomes"].items()]
+    csf = s["checker_sees_fault"]
+    lines += [f"| {k} | {o['repaired']} | {o['set_aside']} | {o['not_handled']} | "
+              f"{'-' if csf[k] is None else f'{csf[k]:.2f}'} |" for k, o in s["outcomes"].items()]
     lat = s["latency"]
     lines += ["", "## Added latency", "",
               f"- Repair (enforce_rules): mean {lat['repair_ms_mean']} ms, max {lat['repair_ms_max']} ms per plan.",
@@ -194,22 +216,28 @@ def to_markdown(s: dict) -> str:
 
 
 # ---- stages -----------------------------------------------------------------------------------
-def build_cases(matrix_rows: list[dict]) -> list[Case]:
+def build_cases(matrix_rows: list[dict]) -> tuple[list[Case], list[dict]]:
+    """-> (cases, errors). The last successful `full` row per (role, profile) is used; a row whose gap report
+    cannot be rebuilt as it was (top-5 differs) is reported as an error, not used."""
     from .profiles import PROFILES
-    out = []
-    for row in matrix_rows:
-        if row.get("condition") != "full" or row.get("error"):
-            continue
-        role = row["role"]
-        profile, _ = C.get_profile(row["profile"], PROFILES[row["profile"]], role)
+    last = {(r["role"], r["profile"]): r for r in matrix_rows if r.get("condition") == "full" and not r.get("error")}
+    out, errors = [], []
+    for (role, key), row in last.items():
+        profile, _ = C.get_profile(key, PROFILES[key], role)
         _, gaps = C.market_and_gaps(profile, role)
-        clean, pid = LearningPath(**row["raw_path"]), f"{slug(role)}__{row['profile']}"
+        pid = f"{slug(role)}__{key}"
+        top5 = [g.skill_id for g in gaps.gaps[:5]]
+        if top5 != row.get("gap_summary", {}).get("top5"):
+            errors.append({"plan_id": pid, "error": f"rebuilt gap top-5 {top5} != matrix row "
+                                                    f"{row.get('gap_summary', {}).get('top5')}"})
+            continue
+        clean = LearningPath(**row["raw_path"])
         out.append(Case(pid, role, "clean", None, clean, frozenset(), gaps, profile))
         for kind in FAULT_KINDS:
             inj = inject(kind, clean, gaps, profile)
             if inj is not None:
                 out.append(Case(pid, role, kind, inj.skill_id, inj.path, inj.dead_ids, gaps, profile))
-    return out
+    return out, errors
 
 
 def _dead(case: Case):
@@ -230,20 +258,25 @@ def rules_stage(cases: list[Case]) -> list[dict]:
             aside = frozenset(a.skill_id for a in out.set_aside)
             after = score_plan(plan_from_path(out.path), c.gaps, c.profile, set_aside_ids=aside)
             before = score_plan(plan_from_path(c.path), c.gaps, c.profile)
+        extra = {}
         if c.fault == "clean":
             caught, outcome = bool(issues), None
         else:
             caught = is_caught(clean_issues[c.plan_id], issues, c.fault, c.skill_id)
+            delivered = {s.skill_id for s in out.path.steps}
+            still_bad = set(after["flagged_skills"]) | set(after["uncovered_gap_skills"])
             outcome = ("set_aside" if c.skill_id in aside else
-                       "repaired" if any(r.kind == ISSUE_KIND[c.fault] and r.skill_id == c.skill_id
-                                         for r in out.repairs) else "not_handled")
-        rows.append({"plan_id": c.plan_id, "role": c.role, "fault": c.fault, "skill_id": c.skill_id,
+                       "repaired" if c.skill_id in delivered and c.skill_id not in still_bad else "not_handled")
+            extra["checker_sees_fault"] = c.skill_id in set(before["flagged_skills"]) | set(before["uncovered_gap_skills"])
+        rows.append({**extra,"plan_id": c.plan_id, "role": c.role, "fault": c.fault, "skill_id": c.skill_id,
                      "verifier": "rules", "caught": caught, "issues": [[i.kind, i.skill_id] for i in issues],
                      "outcome": outcome, "repair_ms": ms, "repairs": [r.text for r in out.repairs],
                      "set_aside": sorted(aside), "false_pass": false_pass(after),
                      "residual": {k: after[k] for k in ("flagged_skills", "uncovered_gap_skills",
                                                         "total_week_violation")},
-                     "no_verifier_false_pass": false_pass(before)})
+                     "no_verifier_false_pass": false_pass(before),
+                     "n_steps_raw": len(c.path.steps), "n_steps_delivered": len(out.path.steps),
+                     "n_set_aside": len(aside), "coverage_after_set_aside": after["coverage_after_set_aside"]})
     return rows
 
 
@@ -263,7 +296,7 @@ def llm_verdict(case: Case, verifier: str) -> dict:
 def run_llm_stage(stage: str, cases: list[Case], out_dir: Path = OUT_DIR) -> None:
     verifier = STAGE_VERIFIER[stage]
     if stage == "judge":  # never alongside qwen: both models do not fit in VRAM together
-        qwen = {_key(r) for r in read_jsonl(out_dir / "verdicts_qwen.jsonl")}
+        qwen = {_key(r) for r in read_jsonl(out_dir / "verdicts_qwen.jsonl") if not r.get("error")}
         if pending(cases, qwen, "llm_only"):
             raise SystemExit("run --stage qwen to completion before --stage judge")
     out = out_dir / f"verdicts_{stage}.jsonl"
@@ -285,7 +318,9 @@ def main(argv=None) -> None:
         rules = read_jsonl(OUT_DIR / "rules.jsonl")
         llm = read_jsonl(OUT_DIR / "verdicts_qwen.jsonl") + read_jsonl(OUT_DIR / "verdicts_judge.jsonl")
         labels = json.loads(LABELS.read_text(encoding="utf-8")) if LABELS.exists() else {}
-        s = summarise(rules, llm, labels)
+        errors_file = OUT_DIR / "case_errors.json"
+        errors = json.loads(errors_file.read_text(encoding="utf-8")) if errors_file.exists() else []
+        s = summarise(rules, llm, labels, errors)
         (RESULTS / "fault_injection_v2.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
         (RESULTS / "fault_injection_v2.md").write_text(to_markdown(s), encoding="utf-8")
         print(to_markdown(s))
@@ -297,12 +332,15 @@ def main(argv=None) -> None:
     from app.core.vectorstore import warm_up
     warm_up()
     C.instrument()
-    cases = build_cases(read_jsonl(MATRIX_JSONL))
+    cases, errors = build_cases(read_jsonl(MATRIX_JSONL))
+    for e in errors:
+        print(f"left out {e['plan_id']}: {e['error']}", flush=True)
     if stage == "rules":
         rows = rules_stage(cases)
         (OUT_DIR / "rules.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
         flags = natural_flags(rows)
         (OUT_DIR / "natural_flags.json").write_text(json.dumps(flags, indent=1), encoding="utf-8")
+        (OUT_DIR / "case_errors.json").write_text(json.dumps(errors, indent=1), encoding="utf-8")
         fp = sum(r["false_pass"] for r in rows)
         print(f"{len(cases)} cases, {len(flags)} natural flags, false passes {fp} / {len(rows)}")
     else:

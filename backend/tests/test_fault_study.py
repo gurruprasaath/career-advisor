@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from app.agents.verifier_agent import RuleOutcome
 from app.core.plan_rules import RuleIssue, formula_weeks
 from app.core.taxonomy import subtopics_for
 from app.llm_schemas import Critique
@@ -109,7 +110,10 @@ def test_pending_skips_completed_keys_for_that_verifier_only(env):
 def _rules_row(pid, fault, outcome=None, fp=False, issues=(), role="Data Scientist", ms=2.0):
     return {"plan_id": pid, "role": role, "fault": fault, "verifier": "rules", "skill_id": "sql",
             "caught": fault != "clean" or bool(issues), "issues": [list(i) for i in issues], "outcome": outcome,
-            "repair_ms": ms, "false_pass": fp, "no_verifier_false_pass": fault != "clean"}
+            "repair_ms": ms, "false_pass": fp, "no_verifier_false_pass": fault != "clean",
+            "n_steps_raw": 4, "n_steps_delivered": 4 if outcome != "set_aside" else 3,
+            "n_set_aside": int(outcome == "set_aside"), "coverage_after_set_aside": 1.0,
+            **({} if fault == "clean" else {"checker_sees_fault": fault != "weekly_load"})}
 
 
 def test_summarise_on_a_tiny_input():
@@ -133,8 +137,14 @@ def test_summarise_on_a_tiny_input():
     assert s["natural"]["fault_rate"] == 0.5 and s["natural"]["flags_by_kind"] == {"weekly_load": 1}
     assert s["false_alarm"]["all"]["rate"] == 1.0 and s["false_alarm"]["held_out"]["flags"] == 0
     assert s["latency"]["repair_ms_mean"] == 2.5 and s["latency"]["judge_s_mean"] == 7.0
+    assert s["cases"]["faulty"] == {k: (1 if k in ("prereq", "weekly_load") else 0) for k in FAULT_KINDS}
+    assert s["plan_size"] == {"n_steps_raw": 4.0, "n_steps_delivered": 3.75, "n_set_aside": 0.25,
+                              "coverage_after_set_aside": 1.0}
+    assert s["checker_sees_fault"] == {**{k: None for k in FAULT_KINDS}, "prereq": 1.0, "weekly_load": 0.0}
     md = fs.to_markdown(s)
     assert "0 / 4" in md and "rules_or_judge" in md
+    assert "3.75" in md and "0.25" in md and "checker sees fault" in md
+    assert "'off_catalog': 0" in md
 
 
 # ---- the stages, hermetic --------------------------------------------------------------------
@@ -150,6 +160,54 @@ def test_rules_stage_catches_each_fault_and_delivers_no_false_pass(env, fault):
         assert row["caught"] is True
         assert row["outcome"] in ("repaired", "set_aside")
         assert row["no_verifier_false_pass"] is True  # the independent checker sees the fault (dead links too)
+        assert row["checker_sees_fault"] is True
+    assert row["n_steps_raw"] == len(next(c for c in cases if c.fault == fault).path.steps)
+    assert row["n_steps_delivered"] + row["n_set_aside"] >= 1
+    assert row["coverage_after_set_aside"] == 1.0
+
+
+def test_false_pass_can_be_nonzero_when_the_rules_do_nothing(env):
+    with patch("eval.fault_study.enforce_rules", lambda p, g, pr: RuleOutcome(p, [], [], [])):
+        rows = fs.rules_stage(_cases())
+    faulty = [r for r in rows if r["fault"] != "clean"]
+    assert len(faulty) == len(FAULT_KINDS) and all(r["false_pass"] is True for r in faulty)
+    assert fs.summarise(rows, [], {})["false_pass"]["numerator"] > 0
+
+
+def test_weekly_load_repaired_under_the_level_jump_label_counts_as_repaired(env):
+    path, gaps, prof = _clean()
+    bad = path.model_copy(deep=True)
+    subs = subtopics_for("python")
+    step = next(s for s in bad.steps if s.skill_id == "python")
+    step.subtopics, step.estimated_weeks = [subs[0], subs[1], subs[-1]], 1.0  # overloaded and a level jump
+    cases = [fs.Case("r__p", "R", "clean", None, path, frozenset(), gaps, prof),
+             fs.Case("r__p", "R", "weekly_load", "python", bad, frozenset(), gaps, prof)]
+    row = fs.rules_stage(cases)[1]
+    assert {"weekly_load", "level_jump"} <= {k for k, sid in row["issues"] if sid == "python"}
+    assert row["outcome"] == "repaired" and row["false_pass"] is False
+
+
+def _matrix_row(role, profile, path, top5, **kw):
+    return {"condition": "full", "role": role, "profile": profile, "raw_path": path.model_dump(),
+            "gap_summary": {"top5": top5}, **kw}
+
+
+def test_build_cases_keeps_the_last_row_per_pair_and_reports_a_gap_mismatch(env, monkeypatch):
+    path, gaps, prof = _clean()
+    shorter = path.model_copy(update={"steps": path.steps[:3]})
+    monkeypatch.setattr("eval.profiles.PROFILES", {"p": {}, "q": {}})
+    monkeypatch.setattr(fs.C, "get_profile", lambda key, spec, role: (prof, []))
+    monkeypatch.setattr(fs.C, "market_and_gaps", lambda profile, role: (None, gaps))
+    top5 = [g.skill_id for g in gaps.gaps[:5]]
+    rows = [_matrix_row("Data Scientist", "p", shorter, top5),
+            _matrix_row("Data Scientist", "p", path, top5),
+            _matrix_row("Data Scientist", "p", shorter, top5, error="boom"),  # a failed retry is not used
+            _matrix_row("Data Scientist", "q", path, ["sql", "react"])]
+    cases, errors = fs.build_cases(rows)
+    clean = [c for c in cases if c.fault == "clean"]
+    assert [c.plan_id for c in clean] == ["data-scientist__p"] and clean[0].path == path
+    assert {c.plan_id for c in cases} == {"data-scientist__p"}
+    assert [e["plan_id"] for e in errors] == ["data-scientist__q"] and "gap" in errors[0]["error"]
 
 
 def test_natural_flags_list_clean_plan_issues_with_keys():
@@ -169,6 +227,14 @@ def test_llm_verdict_records_low_mean_as_caught_and_failures_as_errors(env):
         row = fs.llm_verdict(case, "llm_only")
     assert ac.call_args.kwargs == {"full_view": False, "model": None}
     assert row["caught"] is None and row["error"] == "Ollama down"
+
+
+def test_judge_refuses_while_a_qwen_case_has_only_an_error_row(env, tmp_path):
+    cases = _cases()[:1]
+    fs.append_jsonl(tmp_path / "verdicts_qwen.jsonl", {"plan_id": cases[0].plan_id, "fault": "clean",
+                                                       "verifier": "llm_only", "caught": None, "error": "down"})
+    with patch("eval.fault_study.llm_verdict", side_effect=AssertionError("judge ran")), pytest.raises(SystemExit):
+        fs.run_llm_stage("judge", cases, tmp_path)
 
 
 def test_llm_stage_resumes_retries_errors_and_judge_waits_for_qwen(env, tmp_path):

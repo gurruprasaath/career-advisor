@@ -137,12 +137,6 @@ def _run_loop(profile, gap_report, verify: bool):
     return final, attempts, raw
 
 
-def plan_verify_loop(profile, gap_report, verify=True):
-    """-> (delivered_path, critique, revisions, attempts, raw_path); raw_path is what the planner drafted last."""
-    final, attempts, raw = _run_loop(profile, gap_report, verify)
-    return final["path"], final.get("critique"), final.get("revisions", 0), attempts, raw
-
-
 # ablation helpers -------------------------------------------------------------------------
 @contextmanager
 def no_rule_caps():
@@ -289,7 +283,8 @@ def evaluate(condition: str, role: str, key: str, spec: dict):
     seconds = round(time.perf_counter() - t0, 2)
     out["seconds"] = seconds
     out.update(summarise_calls(drain_calls()))
-    out["metrics"] = score_plan(out["plan"], gap_report, profile)
+    out["metrics"] = score_plan(out["plan"], gap_report, profile,  # set-aside gaps are not uncovered
+                                set_aside_ids=frozenset(a["skill_id"] for a in out.get("set_aside", [])))
     out["gap_summary"] = {"n_gaps": len(gap_report.gaps), "n_postings": demand.postings_analysed,
                           "top5": [g.skill_id for g in gap_report.gaps[:5]],
                           "profile_skills": len(profile.skills), "profile_notes": profile_notes}

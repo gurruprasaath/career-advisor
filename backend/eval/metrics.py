@@ -2,16 +2,36 @@
 
 The metrics deliberately do not call the Verifier: they are re-implemented here from the taxonomy,
 the catalogue and the frozen market data, so a baseline is not judged by the system's own rubric.
+They also own their constants and week caps instead of importing the verifier's rule module, so a
+"false pass" (a delivered step still in `flagged_skills`) is judged by an independent checker.
+tests/test_eval_metrics.py asserts the values agree with the verifier's.
 """
 from functools import lru_cache
 
 from app.agents.market_agent import _scan_description
-from app.core.taxonomy import _alias_index, load_taxonomy
+from app.core import catalog as catalog_store
+from app.core.taxonomy import _alias_index, load_taxonomy, subtopics_for
 from app.core.vectorstore import courses_collection
 
-MAX_STEP_WEEKS = 8.0
+HOURS_PER_SUBTOPIC = 7.5
+WEEKLY_LOAD_SLACK = 1.5
+LEVEL_JUMP_MIN_WEEKS = 2.0
 MIN_STEP_WEEKS = 0.5
-MAX_TOTAL_WEEKS = 40.0
+BASE_STEP_WEEKS = 8.0
+BASE_TOTAL_WEEKS = 40.0
+
+
+def _scale(hours) -> float:
+    """Fewer study hours stretch the caps: 1x at 10 h/week or more, 10/h below; hours under 1 count as 1."""
+    return max(1.0, 10 / max(hours, 1))
+
+
+def max_step_weeks(hours) -> float:
+    return BASE_STEP_WEEKS * _scale(hours)
+
+
+def max_total_weeks(hours) -> float:
+    return BASE_TOTAL_WEEKS * _scale(hours)
 
 
 @lru_cache
@@ -42,19 +62,28 @@ def plan_from_path(path) -> dict:
         "steps": [{
             "order": s.order, "skill_id": s.skill_id, "name": s.skill_name,
             "weeks": float(s.estimated_weeks),
+            "subtopics": [{"id": t.id, "level": t.level} for t in s.subtopics],
             "resources": [{"id": r.course_id, "title": r.title, "url": r.url} for r in s.resources],
         } for s in path.steps],
         "total_weeks": float(path.total_weeks),
     }
 
 
-def score_plan(plan: dict, gap_report, profile) -> dict:
+def score_plan(plan: dict, gap_report, profile, set_aside_ids=frozenset()) -> dict:
     steps = plan["steps"]
     tax = load_taxonomy()
     cat = catalog()
     gaps = {g.skill_id: g for g in gap_report.gaps}
     top5 = [g.skill_id for g in gap_report.gaps[:5]]
     have = {s.skill_id for s in profile.skills}
+    hours = max(getattr(profile, "hours_per_week", 10) or 1, 1)
+    dead = catalog_store.dead_ids()
+    skills_with_courses = set(cat["skill_by_id"].values())
+    flagged = []  # unique skill ids of delivered steps that fail any rule this module can check
+
+    def flag(sid):
+        if sid and sid not in flagged:
+            flagged.append(sid)
 
     ids = [s["skill_id"] for s in steps]
     mapped = [i for i in ids if i]
@@ -68,11 +97,14 @@ def score_plan(plan: dict, gap_report, profile) -> dict:
                 pairs += 1
                 if position[pre] > k:
                     violations += 1
+                    flag(sid)
 
     # resources
-    res_total = res_in_catalog = res_right_skill = res_youtube = 0
+    res_total = res_in_catalog = res_right_skill = res_youtube = n_dead = 0
     urls = []
     for s in steps:
+        if not s["resources"] and s["skill_id"] in skills_with_courses:
+            flag(s["skill_id"])
         for r in s["resources"]:
             res_total += 1
             url = (r.get("url") or "").rstrip("/")
@@ -85,12 +117,43 @@ def score_plan(plan: dict, gap_report, profile) -> dict:
                 cat_skill = cat["skill_by_id"].get(r.get("id")) or cat["skill_by_url"].get(url)
                 if s["skill_id"] and cat_skill == s["skill_id"]:
                     res_right_skill += 1
+                else:
+                    flag(s["skill_id"])
+            else:
+                flag(s["skill_id"])
+            if r.get("id") in dead:
+                n_dead += 1
+                flag(s["skill_id"])
+
+    # sub-topics, load and level rules, per step
+    not_curated = load_over = jumps = bad_weeks = 0
+    for s in steps:
+        sid, subs, w = s["skill_id"], s.get("subtopics") or [], s.get("weeks")
+        curated = {t.id for t in subtopics_for(sid)} if sid else set()
+        bad = [t for t in subs if t["id"] not in curated]
+        not_curated += len(bad)
+        if bad:
+            flag(sid)
+        if w is None:
+            continue
+        if not MIN_STEP_WEEKS <= w <= max_step_weeks(hours):
+            bad_weeks += 1
+            flag(sid)
+        if subs and w > 0 and len(subs) * HOURS_PER_SUBTOPIC / w > WEEKLY_LOAD_SLACK * hours:
+            load_over += 1
+            flag(sid)
+        if {"beginner", "advanced"} <= {t["level"] for t in subs} and w < LEVEL_JUMP_MIN_WEEKS:
+            jumps += 1
+            flag(sid)
 
     weeks = [s["weeks"] for s in steps if s.get("weeks") is not None]
-    bad_weeks = sum(1 for w in weeks if not MIN_STEP_WEEKS <= w <= MAX_STEP_WEEKS)
     total = plan.get("total_weeks")
     if total is None and weeks:
         total = round(sum(weeks), 1)
+    # the verifier sums the step weeks, so the independent check does too (the plan's own total can disagree)
+    checked_total = round(sum(weeks), 1) if weeks else total
+
+    uncovered = [i for i in top5 if i not in position and i not in set_aside_ids]
 
     return {
         "n_steps": len(steps),
@@ -98,6 +161,8 @@ def score_plan(plan: dict, gap_report, profile) -> dict:
         "prereq_pairs": pairs,
         "prereq_violations": violations,
         "coverage_top5": (len([i for i in top5 if i in position]) / len(top5)) if top5 else None,
+        "coverage_after_set_aside": ((len(top5) - len(uncovered)) / len(top5)) if top5 else None,
+        "uncovered_gap_skills": uncovered,
         "n_top5": len(top5),
         "steps_outside_gap_list": len([i for i in mapped if i not in gaps]),
         "steps_already_held": len([i for i in mapped if i in have and i not in gaps]),
@@ -108,6 +173,11 @@ def score_plan(plan: dict, gap_report, profile) -> dict:
         "steps_without_resources": len([s for s in steps if not s["resources"]]),
         "total_weeks": total,
         "step_week_violations": bad_weeks,
-        "total_week_violation": bool(total is not None and total > MAX_TOTAL_WEEKS),
+        "total_week_violation": bool(checked_total is not None and checked_total > max_total_weeks(hours)),
+        "subtopics_not_curated": not_curated,
+        "weekly_load_violations": load_over,
+        "level_jump_violations": jumps,
+        "dead_link_resources": n_dead,
+        "flagged_skills": flagged,
         "urls": urls,
     }

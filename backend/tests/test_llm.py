@@ -38,6 +38,17 @@ def test_chat_json_sends_schema_ctx_keepalive(fake_post):
     assert fake_post.call_args.kwargs["timeout"] == 120
 
 
+def test_chat_json_model_override_goes_in_request_body(fake_post):
+    fake_post.return_value = _resp({"message": {"content": '{"x": 3}'}})
+    chat_json("p", Out, model="m2")
+    assert fake_post.call_args.kwargs["json"]["model"] == "m2"
+    chat_json("p", Out)
+    assert fake_post.call_args.kwargs["json"]["model"] == "qwen2.5:7b-instruct"
+    fake_post.side_effect = httpx.ConnectError("refused")
+    with pytest.raises(LLMUnavailable, match="m2"):
+        chat_json("p", Out, model="m2")
+
+
 def test_connection_error_raises_unavailable(fake_post):
     fake_post.side_effect = httpx.ConnectError("refused")
     with pytest.raises(LLMUnavailable):

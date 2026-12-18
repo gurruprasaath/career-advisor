@@ -35,10 +35,11 @@ def track_llm_failures():
 
 
 def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = None,
-          seed: int = 42) -> str:
+          seed: int = 42, model: str | None = None) -> str:
     s = get_settings()
+    model = model or s.ollama_model
     body = {
-        "model": s.ollama_model,
+        "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,
         "keep_alive": -1,
@@ -52,17 +53,19 @@ def _chat(prompt: str, temperature: float, num_predict: int, fmt: dict | None = 
         r.raise_for_status()
         return r.json()["message"]["content"]
     except (httpx.HTTPError, KeyError, ValueError) as e:
-        err = LLMUnavailable(f"Ollama unavailable at {s.ollama_url} (model {s.ollama_model}): {e}")
+        err = LLMUnavailable(f"Ollama unavailable at {s.ollama_url} (model {model}): {e}")
         holder = _failures.get()
         if holder is not None:
             holder.append(err)
         raise err from e
 
 
-def chat_json(prompt: str, schema: type[T], *, temperature: float = 0.0, num_predict: int = 2048) -> T:
+def chat_json(prompt: str, schema: type[T], *, temperature: float = 0.0, num_predict: int = 2048,
+              model: str | None = None) -> T:
     for attempt in range(2):
         # a new seed on retry: the same deterministic request would fail the same way
-        content = _chat(prompt, temperature, num_predict, schema.model_json_schema(), seed=42 + attempt)
+        content = _chat(prompt, temperature, num_predict, schema.model_json_schema(), seed=42 + attempt,
+                        model=model)
         try:
             return schema.model_validate_json(content)
         except ValidationError:

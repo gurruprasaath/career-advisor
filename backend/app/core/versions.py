@@ -13,6 +13,7 @@ _PROMPTS = (
     ("profile_agent", "EXTRACT_PROMPT"), ("review_agent", "REVIEW_PROMPT"),
     ("planner_agent", "PLAN_PROMPT"), ("verifier_agent", "CRITIQUE_PROMPT"), ("quiz_agent", "QUIZ_PROMPT"),
     ("interview_agent", "TIPS_PROMPT"), ("competency_agent", "RATIONALE_PROMPT"),
+    ("verifier_agent", "RULES_VERSION"),  # appended: bump it when the rules or repair change behaviour
 )
 
 

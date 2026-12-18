@@ -61,3 +61,16 @@ def test_prompt_version_changes_when_a_prompt_changes(monkeypatch):
         monkeypatch.undo()
         versions.prompt_version.cache_clear()
     assert versions.prompt_version() == before
+
+
+def test_rules_version_changes_the_prompt_hash(monkeypatch):
+    from app.agents import verifier_agent
+    before = versions.prompt_version()
+    versions.prompt_version.cache_clear()
+    monkeypatch.setattr(verifier_agent, "RULES_VERSION", verifier_agent.RULES_VERSION + "-bumped")
+    try:
+        assert versions.prompt_version() != before
+    finally:
+        monkeypatch.undo()
+        versions.prompt_version.cache_clear()
+    assert versions.prompt_version() == before

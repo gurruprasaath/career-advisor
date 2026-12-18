@@ -145,6 +145,8 @@ class AdvisorResult(BaseModel):
     resume_review: Optional[ResumeReviewResult] = None
     revisions_used: int = 0
     notes: list[str] = []
+    repairs: list[str] = []
+    set_aside: list[SetAsideStep] = []
 
 
 class AdviseRequest(BaseModel):

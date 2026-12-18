@@ -12,7 +12,7 @@ from ..core.llm import LLMUnavailable, chat_json
 from ..core.plan_rules import MIN_STEP_WEEKS, formula_weeks, max_step_weeks
 from ..core.taxonomy import prerequisite_order, roadmap_url_for, select_subtopics
 from ..llm_schemas import PlanDraft
-from ..schemas import GapReport, LearningPath, PathResource, PathStep, StudentProfile
+from ..schemas import GapReport, LearningPath, PathResource, PathStep, SkillGap, StudentProfile
 from .resource_curator_agent import CurateItem, curate_resources_batch
 
 log = logging.getLogger(__name__)
@@ -44,6 +44,37 @@ Return ONLY JSON, with no other fields:
   "rationale": "..."}}
 """
 
+
+def depth_score_for(profile: StudentProfile, skill_id: str) -> int:
+    for s in profile.skills:
+        if s.skill_id == skill_id:
+            return getattr(s, "depth_score", 1)
+    return 1
+
+
+def template_objective(gap: SkillGap, target_role: str) -> str:
+    return (f"Reach {gap.required_level} level in {gap.name} "
+            f"(demanded by {gap.demand_share:.0%} of {target_role} postings).")
+
+
+def template_milestone(skill_name: str) -> str:
+    return f"Complete a hands-on exercise or mini-project using {skill_name}."
+
+
+def build_step(gap: SkillGap, profile: StudentProfile, order: int = 1) -> PathStep:
+    """Deterministic step (no LLM): template text, formula weeks, curated resources."""
+    subtopics = select_subtopics(gap.skill_id, gap.current_level, gap.required_level)
+    objective = template_objective(gap, profile.target_role)
+    curated = curate_resources_batch([{
+        "skill_id": gap.skill_id, "skill_name": gap.name,
+        "depth_score": depth_score_for(profile, gap.skill_id), "objective": objective}])
+    return PathStep(
+        order=order, skill_id=gap.skill_id, skill_name=gap.name, objective=objective,
+        milestone=template_milestone(gap.name),
+        resources=curated.get(gap.skill_id, []),
+        estimated_weeks=formula_weeks(len(subtopics), profile.hours_per_week),
+        subtopics=subtopics, roadmap_url=roadmap_url_for(gap.skill_id),
+    )
 
 
 def build_path(profile: StudentProfile, gap_report: GapReport,
@@ -103,14 +134,8 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
         subtopics = subtopics_by_id[sid]
         if not MIN_STEP_WEEKS <= weeks <= max_step_weeks(profile.hours_per_week):
             weeks = formula_weeks(len(subtopics), profile.hours_per_week)
-        # Extract depth score if available
-        depth_score = 1
-        for s in profile.skills:
-            if s.skill_id == sid:
-                depth_score = getattr(s, 'depth_score', 1)
-                break
-                
-        obj_text = str(llm_step.get("objective", "")) or f"Reach {gap.required_level} level in {gap.name} (demanded by {gap.demand_share:.0%} of {gap_report.target_role} postings)."
+        depth_score = depth_score_for(profile, sid)
+        obj_text = str(llm_step.get("objective", "")) or template_objective(gap, gap_report.target_role)
 
         curate_items.append({"skill_id": sid, "skill_name": gap.name,
                              "depth_score": depth_score, "objective": obj_text})
@@ -118,7 +143,7 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
             order=order, skill_id=sid, skill_name=gap.name,
             objective=obj_text,
             milestone=str(llm_step.get("milestone", ""))
-                or f"Complete a hands-on exercise or mini-project using {gap.name}.",
+                or template_milestone(gap.name),
             resources=[],
             estimated_weeks=weeks,
             subtopics=subtopics,

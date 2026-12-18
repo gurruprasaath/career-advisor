@@ -7,7 +7,7 @@ from app.core.plan_rules import WEEKS_PER_SUBTOPIC, formula_weeks, max_step_week
 from app.core.llm import LLMUnavailable
 from app.llm_schemas import PlanDraft, PlanStepDraft
 from app.core.taxonomy import roadmap_url_for, select_subtopics
-from app.schemas import GapReport, SkillGap, StudentProfile
+from app.schemas import GapReport, PathResource, SkillGap, StudentProfile, StudentSkill
 
 
 def _gap(sid, name, current, required):
@@ -123,3 +123,28 @@ def test_llm_weeks_over_eight_replaced_at_ten_hours():
     path, _, _ = _build(hours=10, draft=_one_step_draft(9))
     py = {s.skill_id: s for s in path.steps}["python"]
     assert py.estimated_weeks == formula_weeks(len(py.subtopics), 10)
+
+
+def test_build_step_is_deterministic_and_uses_no_llm():
+    from app.agents.planner_agent import build_step, template_milestone, template_objective
+    gap = _gap("python", "Python", "beginner", "intermediate")
+    res = PathResource(course_id="c1", title="Py", provider="p", url="http://x")
+    profile = StudentProfile(hours_per_week=5, target_role="Backend Developer")
+    with patch("app.agents.planner_agent.chat_json", side_effect=AssertionError("no llm")), \
+         patch("app.agents.planner_agent.curate_resources_batch",
+               return_value={"python": [res]}):
+        step = build_step(gap, profile, order=3)
+    subs = select_subtopics("python", "beginner", "intermediate")
+    assert step.subtopics == subs
+    assert step.estimated_weeks == formula_weeks(len(subs), 5)
+    assert step.objective == template_objective(gap, "Backend Developer")
+    assert step.milestone == template_milestone("Python")
+    assert step.roadmap_url == roadmap_url_for("python")
+    assert step.resources == [res] and step.order == 3
+
+
+def test_depth_score_for_defaults_to_one():
+    from app.agents.planner_agent import depth_score_for
+    profile = StudentProfile(skills=[StudentSkill(skill_id="sql", name="SQL", depth_score=6)])
+    assert depth_score_for(profile, "sql") == 6
+    assert depth_score_for(profile, "git") == 1

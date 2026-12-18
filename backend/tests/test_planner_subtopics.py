@@ -110,8 +110,10 @@ def _one_step_draft(weeks):
 
 
 def test_llm_weeks_cap_scales_with_hours():
-    path, _, _ = _build(hours=3, draft=_one_step_draft(20))
-    assert {s.skill_id: s for s in path.steps}["python"].estimated_weeks == 20
+    # 25 is under the 3 h/week cap (26.67) and differs from the formula value (20.0), so only a kept draft gives 25
+    path, _, _ = _build(hours=3, draft=_one_step_draft(25))
+    py = {s.skill_id: s for s in path.steps}["python"]
+    assert formula_weeks(len(py.subtopics), 3) != 25 and py.estimated_weeks == 25
     path, _, _ = _build(hours=3, draft=_one_step_draft(30))
     py = {s.skill_id: s for s in path.steps}["python"]
     assert py.estimated_weeks == formula_weeks(len(py.subtopics), 3)

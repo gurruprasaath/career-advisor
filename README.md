@@ -43,7 +43,7 @@ Embeddings/RAG: **ChromaDB** with built-in ONNX MiniLM (no GPU, no key needed).
 |---|---|
 | Live-capable Market Demand Agent with per-skill evidence (posting IDs) | EduPlanner has no market dimension; GenMentor uses a static LinkedIn snapshot |
 | Deterministic taxonomy-anchored gap engine (auditable, not prompt-guessed) | GenMentor's LLM-judged gaps; EduPlanner's subject-locked Skill-Tree |
-| Verifier agent with FGCR rubric + hard rule checks that cap LLM scores | No output verification in any cited system |
+| Blocking verifier: FGCR rule checks decide and repair the plan in code; unrepairable steps are set aside with a reason; the LLM critique is advice only | We found no prior work in the cited systems that checks and repairs a generated plan before delivering it |
 | Resources retrieved from a catalog — the LLM can never invent a course | Hallucinated-resource failure mode |
 | Graceful no-LLM degradation (keyword extraction, rule-only verification) | Cost/robustness concerns raised in EduPlanner |
 

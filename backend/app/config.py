@@ -46,11 +46,12 @@ class Settings(BaseSettings):
     catalog_margin: float = 0.02
 
     # Capped at 1 (not the more thorough 2) to keep the advisor pipeline's
-    # worst case closer to ~6 sequential local-LLM calls than ~9 — the
-    # verifier's hard rule-checks (prerequisite order, catalog grounding,
-    # coverage, realism bounds) still cap the score regardless of revision
-    # count, so this only limits how many qualitative polish passes a path
-    # can get, not whether structural problems get caught.
+    # worst case closer to ~6 sequential local-LLM calls than ~9. The
+    # verifier's rule checks (prerequisite order, catalog grounding, coverage,
+    # realism bounds) decide `passed` and are repaired in code on every run;
+    # steps that cannot be repaired are set aside with a reason. The LLM
+    # critique is advice only, so this limits how many qualitative polish
+    # passes a path can get, not whether structural problems get caught.
     max_revision_loops: int = 1
     verifier_pass_threshold: float = 3.5  # mean FGCR score out of 5
 

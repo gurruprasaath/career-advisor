@@ -24,7 +24,7 @@ PLAN_PROMPT = """You are a curriculum planner for a career-advisor system. A stu
 For each skill below, write (the objective and milestone must cover that skill's listed sub-topics):
 - "objective": one concrete, measurable learning objective (what they can DO afterwards), at most 15 words
 - "milestone": a small verifiable deliverable (e.g., "build and deploy X", "solve N problems"), at most 15 words
-- "estimated_weeks": realistic weeks at {hours} h/week given the gap shown (0.5 to 8 per skill)
+- "estimated_weeks": realistic weeks at {hours} h/week given the gap shown (0.5 to {max_weeks:g} per skill)
 
 Guidelines:
 - For 'REST API Design', avoid duplicating Node.js basic CRUD; focus on deeper API concepts like OpenAPI specs, versioning, or security.
@@ -110,7 +110,7 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
     try:
         draft = chat_json(PLAN_PROMPT.format(
             role=gap_report.target_role, hours=profile.hours_per_week,
-            skills_block=skills_block, revision_block=revision_block,
+            max_weeks=max_step_weeks(profile.hours_per_week), skills_block=skills_block, revision_block=revision_block,
         ), PlanDraft)
         rationale = draft.rationale
         for step in draft.steps:

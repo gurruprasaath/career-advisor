@@ -78,7 +78,7 @@ def score_plan(plan: dict, gap_report, profile, set_aside_ids=frozenset()) -> di
     have = {s.skill_id for s in profile.skills}
     hours = max(getattr(profile, "hours_per_week", 10) or 1, 1)
     dead = catalog_store.dead_ids()
-    skills_with_courses = set(cat["skill_by_id"].values())
+    skills_with_courses = {s for i, s in cat["skill_by_id"].items() if i not in dead}  # alive courses only
     flagged = []  # unique skill ids of delivered steps that fail any rule this module can check
 
     def flag(sid):

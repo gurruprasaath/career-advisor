@@ -104,6 +104,13 @@ def test_plan_prompt_asks_for_terse_output():
     assert "no other fields" in PLAN_PROMPT
 
 
+def test_plan_prompt_states_the_hour_scaled_step_cap():
+    _p, _n, prompt3 = _build(hours=3, draft=PlanDraft(steps=[], rationale="r"))
+    _p, _n, prompt10 = _build(hours=10, draft=PlanDraft(steps=[], rationale="r"))
+    assert f"(0.5 to {max_step_weeks(3):g} per skill)" in prompt3 and "0.5 to 8 per skill" not in prompt3
+    assert "(0.5 to 8 per skill)" in prompt10
+
+
 def _one_step_draft(weeks):
     return PlanDraft(rationale="r", steps=[
         PlanStepDraft(skill_id="python", objective="o", milestone="m", estimated_weeks=weeks)])

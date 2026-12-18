@@ -58,6 +58,7 @@ def check_plan(path: LearningPath, gap_report: GapReport, profile: StudentProfil
     rows = with_fresh(courses_collection, lambda c: c.get())
     catalog_skill = dict(zip(rows["ids"], (m["skill_id"] for m in rows["metadatas"])))
     dead = catalog.dead_ids()
+    alive_skills = {s for cid, s in catalog_skill.items() if cid not in dead}
 
     for step in path.steps:
         name, sid = step.skill_name, step.skill_id
@@ -66,7 +67,7 @@ def check_plan(path: LearningPath, gap_report: GapReport, profile: StudentProfil
             if pre in position and position[pre] > step.order:
                 add("prereq_order", "F", sid, f"'{taxonomy[pre].name}' must come before '{name}'.")
 
-        if not step.resources and sid in catalog_skill.values():
+        if not step.resources and sid in alive_skills:
             add("no_resources", "G", sid, f"No resources attached for '{name}'.")
         for r in step.resources:
             if r.course_id in dead:

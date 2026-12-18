@@ -159,4 +159,7 @@ def repair_path(path: LearningPath, gap_report: GapReport, profile: StudentProfi
                 repairs.append(Repair("dependant_note", s.skill_id,
                                       f"{s.skill_name} needs {a.skill_name}, which was set aside; "
                                       f"learn it from its roadmap link first."))
+    # one copy of each repair; a set-aside step's repairs no longer describe the plan (its notes on dependants do)
+    gone = {a.skill_id for a in set_aside}
+    repairs = [r for r in dict.fromkeys(repairs) if r.kind == "dependant_note" or r.skill_id not in gone]
     return current(), repairs, set_aside

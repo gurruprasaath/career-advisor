@@ -19,14 +19,13 @@ from dataclasses import dataclass
 from ..config import get_settings
 from ..core.llm import LLMUnavailable, chat_json
 from ..core.plan_repair import Repair, repair_path
-from ..core.plan_rules import RuleIssue, check_plan
+from ..core.plan_rules import COVERAGE_TOP_N, RuleIssue, check_plan
 from ..llm_schemas import Critique
 from ..schemas import FGCRCritique, GapReport, LearningPath, SetAsideStep, StudentProfile
 
 log = logging.getLogger(__name__)
 
-COVERAGE_TOP_N = 5
-RULES_VERSION = "2026-12-r1"  # bump when plan_rules / plan_repair behaviour changes; feeds the cache key
+RULES_VERSION = "2026-12-r2"  # bump when plan_rules / plan_repair behaviour changes; feeds the cache key
 
 CRITIQUE_PROMPT = """You are a strict reviewer of learning paths for a career-advisor system. Score this path for a student targeting "{role}" ({hours} h/week available).
 

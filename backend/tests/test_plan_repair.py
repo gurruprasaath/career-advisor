@@ -102,6 +102,31 @@ def test_step_with_no_catalog_alternative_is_kept_without_resources():
     assert any("Python" in r.text for r in repairs)
 
 
+def test_skill_whose_only_course_is_dead_is_kept_without_resources():
+    out, repairs, aside, before, after = _run([_step(1, "python")],
+                                              catalog_rows={"only": "python", "s1": "sql"}, dead={"only"})
+    assert before == [] and after == [] and aside == []
+    assert _ids(out) == ["python"] and out.steps[0].resources == []
+
+
+def test_identical_repairs_are_reported_once():
+    # rest-api needs javascript and python, both placed after it: two prereq_order issues, one message
+    out, repairs, aside, before, after = _run([_step(1, "rest-api"), _step(2, "javascript"), _step(3, "python")])
+    assert [i.kind for i in before] == ["prereq_order", "prereq_order"]
+    assert after == [] and len(repairs) == len(set(repairs)) == 1
+
+
+def test_repairs_of_set_aside_steps_are_dropped_but_dependant_notes_kept():
+    ids = prerequisite_order(list(load_taxonomy())[:7])
+    steps = [_step(i + 1, s, weeks=7.5, subtopics=[]) for i, s in enumerate(ids)]
+    steps[6].estimated_weeks = 9.0  # week_range on the step the total-weeks trim sets aside first
+    out, repairs, aside, before, after = _run(steps, gaps=ids)
+    assert ("week_range", ids[6]) in {(i.kind, i.skill_id) for i in before}
+    gone = {a.skill_id for a in aside}
+    assert ids[6] in gone and after == []
+    assert not [r for r in repairs if r.skill_id in gone and r.kind != "dependant_note"]
+
+
 def test_invented_subtopic_dropped_and_reselected_when_none_left():
     fake = subtopics_for("python")[0].model_copy(update={"id": "made-up", "name": "Made up"})
     out, repairs, aside, before, after = _run([_step(1, "python", subtopics=[fake])], gaps=["python"])

@@ -130,6 +130,11 @@ def test_off_catalog_and_missing_resources_flag_the_step():
     assert _score([_step(1, "python")], rows={"c1": "sql"})["flagged_skills"] == []  # nothing in catalog to attach
 
 
+def test_skill_whose_only_course_is_dead_needs_no_resources():
+    m = _score([_step(1, "python")], rows={"only": "python", "s1": "sql"}, dead={"only"})
+    assert m["flagged_skills"] == []
+
+
 def test_set_aside_gap_is_not_counted_as_uncovered():
     steps = [_step(1, "python", resources=["c1"])]
     kw = dict(gaps=["python", "sql"], rows={"c1": "python"})

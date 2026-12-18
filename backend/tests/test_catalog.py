@@ -264,3 +264,18 @@ def test_never_use_list_drops_a_course_from_refresh_and_loader(tmp_catalog, monk
     assert "mslearn:a" not in snap and "mslearn:b" in snap
     banned.write_text(json.dumps({"mslearn:b": "wrong skill"}), encoding="utf-8")
     assert "mslearn:b" not in {e["id"] for e in catalog.load()}  # takes effect without a refresh
+
+
+def test_dead_ids_lists_dead_rows_of_both_served_files(tmp_catalog):
+    catalog.CATALOG_DIR.mkdir()
+    today = date.today().isoformat()
+    (catalog.CATALOG_DIR / f"courses_{today}.json").write_text(json.dumps({"courses": [
+        {"id": "c-dead", "link_status": "dead"}, {"id": "c-ok", "link_status": "alive"}]}), encoding="utf-8")
+    (catalog.CATALOG_DIR / f"youtube_{today}.json").write_text(json.dumps({"courses": [
+        {"id": "y-dead", "link_status": "dead", "fetched_at": today}, {"id": "y-ok", "fetched_at": today}]}),
+        encoding="utf-8")
+    catalog.serving.cache_clear()
+    try:
+        assert catalog.dead_ids() == {"c-dead", "y-dead"}
+    finally:
+        catalog.serving.cache_clear()

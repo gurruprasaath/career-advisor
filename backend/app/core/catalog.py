@@ -75,6 +75,11 @@ def load() -> list[dict]:
     return [r for r in rows if r.get("link_status") != "dead" and r["id"] not in banned]
 
 
+def dead_ids() -> set[str]:
+    """Ids the catalog itself marks dead in the served files (not filtered by the never-use list)."""
+    return {r["id"] for path in serving() if path for r in read(path) if r.get("link_status") == "dead"}
+
+
 def prune_youtube(today: date):
     """Delete YouTube files holding any row 30+ days old (the API terms' storage limit);
     a refresh that could not re-check playlists carries rows forward with their old dates."""

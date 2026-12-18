@@ -9,6 +9,7 @@ that verified scaffold.
 import logging
 
 from ..core.llm import LLMUnavailable, chat_json
+from ..core.plan_rules import MIN_STEP_WEEKS, formula_weeks, max_step_weeks
 from ..core.taxonomy import prerequisite_order, roadmap_url_for, select_subtopics
 from ..llm_schemas import PlanDraft
 from ..schemas import GapReport, LearningPath, PathResource, PathStep, StudentProfile
@@ -17,8 +18,6 @@ from .resource_curator_agent import CurateItem, curate_resources_batch
 log = logging.getLogger(__name__)
 
 MAX_PATH_SKILLS = 8
-# fallback weeks per curated sub-topic at 10 h/week
-WEEKS_PER_SUBTOPIC = 0.75
 
 PLAN_PROMPT = """You are a curriculum planner for a career-advisor system. A student targeting the role "{role}" can study {hours} hours/week.
 
@@ -102,11 +101,8 @@ def build_path(profile: StudentProfile, gap_report: GapReport,
         except (TypeError, ValueError):
             weeks = 0.0
         subtopics = subtopics_by_id[sid]
-        if not 0.5 <= weeks <= 8:
-            # deterministic estimate: curated sub-topic count, scaled by study hours
-            weeks = round(max(len(subtopics), 1) * WEEKS_PER_SUBTOPIC
-                          * (10 / max(profile.hours_per_week, 1)), 1)
-            weeks = min(max(weeks, 0.5), 8)
+        if not MIN_STEP_WEEKS <= weeks <= max_step_weeks(profile.hours_per_week):
+            weeks = formula_weeks(len(subtopics), profile.hours_per_week)
         # Extract depth score if available
         depth_score = 1
         for s in profile.skills:

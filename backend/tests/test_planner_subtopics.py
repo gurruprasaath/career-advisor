@@ -2,7 +2,8 @@
 prompt and the fallback week estimate. LLM and resource curation are patched."""
 from unittest.mock import patch
 
-from app.agents.planner_agent import WEEKS_PER_SUBTOPIC, build_path
+from app.agents.planner_agent import build_path
+from app.core.plan_rules import WEEKS_PER_SUBTOPIC, formula_weeks, max_step_weeks
 from app.core.llm import LLMUnavailable
 from app.llm_schemas import PlanDraft, PlanStepDraft
 from app.core.taxonomy import roadmap_url_for, select_subtopics
@@ -43,7 +44,7 @@ def test_fallback_weeks_scale_with_subtopic_count_and_hours():
     path, _ = _build(hours=5)
     for step in path.steps:
         expected = round(len(step.subtopics) * WEEKS_PER_SUBTOPIC * (10 / 5), 1)
-        assert step.estimated_weeks == min(max(expected, 0.5), 8)
+        assert step.estimated_weeks == min(max(expected, 0.5), max_step_weeks(5))
 
 
 def test_prompt_lists_each_steps_subtopics():
@@ -101,3 +102,22 @@ def test_plan_prompt_asks_for_terse_output():
     from app.agents.planner_agent import PLAN_PROMPT
     assert "at most 15 words" in PLAN_PROMPT and "1-2 sentences" in PLAN_PROMPT
     assert "no other fields" in PLAN_PROMPT
+
+
+def _one_step_draft(weeks):
+    return PlanDraft(rationale="r", steps=[
+        PlanStepDraft(skill_id="python", objective="o", milestone="m", estimated_weeks=weeks)])
+
+
+def test_llm_weeks_cap_scales_with_hours():
+    path, _, _ = _build(hours=3, draft=_one_step_draft(20))
+    assert {s.skill_id: s for s in path.steps}["python"].estimated_weeks == 20
+    path, _, _ = _build(hours=3, draft=_one_step_draft(30))
+    py = {s.skill_id: s for s in path.steps}["python"]
+    assert py.estimated_weeks == formula_weeks(len(py.subtopics), 3)
+
+
+def test_llm_weeks_over_eight_replaced_at_ten_hours():
+    path, _, _ = _build(hours=10, draft=_one_step_draft(9))
+    py = {s.skill_id: s for s in path.steps}["python"]
+    assert py.estimated_weeks == formula_weeks(len(py.subtopics), 10)

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from eval.profiles import ABLATION_PAIRS  # noqa: E402
 
 CONDS = ["full", "no_verifier", "no_rule_caps", "no_retrieval", "single_prompt", "popularity"]
-LABEL = {"full": "Full system", "no_verifier": "No Verifier", "no_rule_caps": "No rule caps",
+LABEL = {"full": "Full system", "no_verifier": "No Verifier", "no_rule_caps": "No rules",
          "no_retrieval": "No retrieval", "single_prompt": "Single prompt", "popularity": "Popularity list"}
 
 

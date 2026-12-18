@@ -119,30 +119,42 @@ def _loop_graph(verify: bool):
     return g.compile()
 
 
-def plan_verify_loop(profile, gap_report, verify=True):
+def _run_loop(profile, gap_report, verify: bool):
+    """Stream the loop graph; returns (final state, attempts, raw_path = the last plan node's output)."""
     final: dict = {}
     attempts = []
+    raw = None
     for update in _loop_graph(verify).stream(
             {"profile": profile, "gap_report": gap_report, "revisions": 0, "notes": []}, stream_mode="updates"):
         for node, delta in update.items():
             final.update(delta or {})
-            if node == "verify":
+            if node == "plan":
+                raw = delta["path"]
+            elif node == "verify":
                 c = delta["critique"]
                 attempts.append({"mean": round(c.mean_score, 2), "passed": c.passed})
-    return final["path"], final.get("critique"), final.get("revisions", 0), attempts
+    return final, attempts, raw
+
+
+def plan_verify_loop(profile, gap_report, verify=True):
+    """-> (delivered_path, critique, revisions, attempts, raw_path); raw_path is what the planner drafted last."""
+    final, attempts, raw = _run_loop(profile, gap_report, verify)
+    return final["path"], final.get("critique"), final.get("revisions", 0), attempts, raw
 
 
 # ablation helpers -------------------------------------------------------------------------
 @contextmanager
 def no_rule_caps():
-    """Verifier without its hard rule checks: the LLM judge alone decides (no caps, no hard issues)."""
-    orig = verifier._hard_checks
-    verifier._hard_checks = lambda path, gap_report, profile: (
-        {"feasibility": 5.0, "groundedness": 5.0, "coverage": 5.0, "realism": 5.0}, [])
+    """No rules: the rule checker and the repair step are switched off, so the run behaves as if they did not exist.
+    Both names are patched in the verifier module: enforce_rules (pass-through, no repair/set-aside) and check_plan
+    (verify_plan's final re-check, so `passed` cannot fail on a rule)."""
+    orig_enforce, orig_check = verifier.enforce_rules, verifier.check_plan
+    verifier.enforce_rules = lambda path, gap_report, profile: verifier.RuleOutcome(path, [], [], [])
+    verifier.check_plan = lambda *a, **k: []
     try:
         yield
     finally:
-        verifier._hard_checks = orig
+        verifier.enforce_rules, verifier.check_plan = orig_enforce, orig_check
 
 
 class FreeResource(BaseModel):
@@ -200,19 +212,23 @@ def no_retrieval():
 # Conditions
 # --------------------------------------------------------------------------------------
 def run_system(condition: str, profile, gap_report):
-    if condition == "full":
-        path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
-    elif condition == "no_verifier":
-        path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=False)
-    elif condition == "no_rule_caps":
+    verify = condition != "no_verifier"
+    if condition == "no_rule_caps":
         with no_rule_caps():
-            path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
+            final, attempts, raw = _run_loop(profile, gap_report, verify)
     elif condition == "no_retrieval":
         with no_retrieval():
-            path, critique, revisions, attempts = plan_verify_loop(profile, gap_report, verify=True)
+            final, attempts, raw = _run_loop(profile, gap_report, verify)
+    elif condition in ("full", "no_verifier"):
+        final, attempts, raw = _run_loop(profile, gap_report, verify)
     else:
         raise ValueError(condition)
-    out = {"plan": plan_from_path(path), "revisions": revisions, "attempts": attempts}
+    path, critique = final["path"], final.get("critique")
+    out = {"plan": plan_from_path(path), "revisions": final.get("revisions", 0), "attempts": attempts,
+           "raw_path": raw.model_dump(), "path": path.model_dump()}
+    if verify:
+        out["repairs"] = list(final.get("repairs", []))
+        out["set_aside"] = [a.model_dump() for a in final.get("set_aside", [])]
     if critique is not None:
         out["critique"] = {"feasibility": critique.feasibility, "groundedness": critique.groundedness,
                            "coverage": critique.coverage, "realism": critique.realism,

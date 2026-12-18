@@ -23,7 +23,7 @@ def _gap(skill):
                     required_level="intermediate", gap_size=0.5, priority=0.25)
 
 
-def _score(steps, gaps=(), hours=10, dead=frozenset(), rows=None, **kw):
+def _score(steps, gaps=(), hours=10, dead=frozenset(), rows=None, edit=None, **kw):
     rows = rows or {}
     cat = {"ids": set(rows), "urls": {f"http://x/{c}" for c in rows}, "skill_by_id": dict(rows),
            "skill_by_url": {f"http://x/{c}": s for c, s in rows.items()}}
@@ -33,7 +33,10 @@ def _score(steps, gaps=(), hours=10, dead=frozenset(), rows=None, **kw):
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(metrics, "catalog", lambda: cat)
         mp.setattr("app.core.catalog.dead_ids", lambda: set(dead))
-        return metrics.score_plan(metrics.plan_from_path(path), gr, prof, **kw)
+        plan = metrics.plan_from_path(path)
+        if edit:
+            edit(plan)
+        return metrics.score_plan(plan, gr, prof, **kw)
 
 
 def _skill_with_levels():
@@ -136,3 +139,20 @@ def test_set_aside_gap_is_not_counted_as_uncovered():
     aside = _score(steps, set_aside_ids=frozenset({"sql"}), **kw)
     assert aside["coverage_top5"] == 0.5 and aside["coverage_after_set_aside"] == 1.0
     assert aside["uncovered_gap_skills"] == []
+
+
+def test_resource_with_unknown_id_is_off_catalog_even_if_its_url_matches():
+    def stale_id(plan):
+        plan["steps"][0]["resources"][0]["id"] = "stale"  # url still points at the right-skill catalog row
+
+    m = _score([_step(1, "python", resources=["c1"])], rows={"c1": "python"}, edit=stale_id)
+    assert m["resources_right_skill"] == 0 and m["resources_in_catalog"] == 0
+    assert m["flagged_skills"] == ["python"]
+
+
+def test_resource_without_an_id_falls_back_to_its_url():
+    def no_id(plan):
+        plan["steps"][0]["resources"][0]["id"] = None
+
+    m = _score([_step(1, "python", resources=["c1"])], rows={"c1": "python"}, edit=no_id)
+    assert m["resources_right_skill"] == 1 and m["flagged_skills"] == []

@@ -111,10 +111,16 @@ def score_plan(plan: dict, gap_report, profile, set_aside_ids=frozenset()) -> di
             urls.append(r.get("url") or "")
             if any(h in url for h in ("youtube.com/", "youtu.be/")):
                 res_youtube += 1
-            in_cat = r.get("id") in cat["ids"] or url in cat["urls"]
+            # like the verifier, a resource that carries an id is judged by that id alone; only an
+            # id-less resource (a baseline) falls back to its URL
+            if r.get("id"):
+                in_cat = r["id"] in cat["ids"]
+                cat_skill = cat["skill_by_id"].get(r["id"])
+            else:
+                in_cat = url in cat["urls"]
+                cat_skill = cat["skill_by_url"].get(url)
             if in_cat:
                 res_in_catalog += 1
-                cat_skill = cat["skill_by_id"].get(r.get("id")) or cat["skill_by_url"].get(url)
                 if s["skill_id"] and cat_skill == s["skill_id"]:
                     res_right_skill += 1
                 else:

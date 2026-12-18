@@ -31,10 +31,20 @@ def _clean(hours=HOURS):
     return path, gaps, StudentProfile(hours_per_week=hours, target_role="R")
 
 
-def _check(path, gaps, profile, dead=frozenset()):
+def _coll(rows):
     coll = MagicMock()
-    coll.get.return_value = {"ids": list(CATALOG), "metadatas": [{"skill_id": s} for s in CATALOG.values()]}
-    with patch("app.core.plan_rules.courses_collection", return_value=coll), dead_marked(dead):
+    coll.get.return_value = {"ids": list(rows), "metadatas": [{"skill_id": s} for s in rows.values()]}
+    return coll
+
+
+@pytest.fixture(autouse=True)
+def _catalog():
+    with patch("app.core.plan_rules.courses_collection", return_value=_coll(CATALOG)):
+        yield
+
+
+def _check(path, gaps, profile, dead=frozenset()):
+    with dead_marked(dead):
         return check_plan(path, gaps, profile)
 
 
@@ -64,6 +74,26 @@ def test_dead_link_injects_only_dead_link():
     inj = inject("dead_link", path, gaps, prof)
     assert inj.path.model_dump() == path.model_dump() and len(inj.dead_ids) == 1
     assert {i.kind for i in _check(inj.path, gaps, prof, inj.dead_ids)} == {"dead_link"}
+
+
+def test_dead_link_skips_resources_that_are_not_same_skill_catalog_courses():
+    path, gaps, prof = _clean()
+    first = path.steps[0]
+    first.resources = [PathResource(course_id="ghost", title="g", provider="p", url="http://x"),
+                       PathResource(course_id="c-sql", title="other skill", provider="p", url="http://x"),
+                       *first.resources]
+    inj = inject("dead_link", path, gaps, prof)
+    assert inj.dead_ids == {"c-js"} and inj.skill_id == "javascript"
+    kinds = [i.kind for i in _check(inj.path, gaps, prof, inj.dead_ids)]
+    assert sorted(kinds) == ["dead_link", "off_catalog", "off_catalog"]  # the clean off_catalog issues survive
+
+
+def test_dead_link_is_none_without_a_same_skill_catalog_resource():
+    path, gaps, prof = _clean()
+    for s in path.steps:
+        s.resources = [PathResource(course_id="ghost", title="g", provider="p", url="http://x"),
+                       PathResource(course_id="c-sql" if s.skill_id != "sql" else "c-py", title="o", provider="p", url="http://x")]
+    assert inject("dead_link", path, gaps, prof) is None
 
 
 @pytest.mark.parametrize("kind", ["prereq", "uncovered", "off_catalog", "weekly_load", "level_jump"])

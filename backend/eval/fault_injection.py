@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from typing import NamedTuple
 from unittest.mock import patch
 
+from app.core import plan_rules
 from app.core.plan_rules import (HOURS_PER_SUBTOPIC, LEVEL_JUMP_MIN_WEEKS, MIN_STEP_WEEKS, WEEKLY_LOAD_SLACK,
                                  max_step_weeks)
 from app.core.taxonomy import load_taxonomy, subtopics_for
@@ -61,14 +62,22 @@ def inject(kind: str, path: LearningPath, gap_report: GapReport, profile: Studen
             return None
         p.steps = [s for s in p.steps if s.skill_id != top]
         return Injected(_finish(p), top, frozenset())
-    if kind in ("off_catalog", "dead_link"):
+    if kind == "off_catalog":
         step = next((s for s in p.steps if s.resources), None)
         if step is None:
             return None
-        if kind == "dead_link":  # the resource stays in its own skill's collection, so only the dead rule fires
-            return Injected(p, step.skill_id, frozenset({step.resources[0].course_id}))
         step.resources[0].course_id, step.resources[0].url = "course-9999", "https://example.org/invented"
         return Injected(p, step.skill_id, frozenset())
+    if kind == "dead_link":
+        # only a resource that is a catalog course of its own step's skill: anything else would already be
+        # off_catalog, and the dead rule would hide that issue instead of adding one
+        rows = plan_rules.with_fresh(plan_rules.courses_collection, lambda c: c.get())
+        owner = dict(zip(rows["ids"], (m["skill_id"] for m in rows["metadatas"])))
+        for step in p.steps:
+            for r in step.resources:
+                if owner.get(r.course_id) == step.skill_id:
+                    return Injected(p, step.skill_id, frozenset({r.course_id}))
+        return None
     if kind == "weekly_load":
         # the biggest step, preferring one where short weeks do not also read as a beginner-to-advanced jump
         options = []  # (step, weeks) that really overload the step, biggest step first

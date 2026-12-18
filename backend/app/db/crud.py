@@ -73,7 +73,8 @@ def create_path_steps(db: Session, journey_id: int, steps: list, order_offset: i
     return db_steps
 
 
-def apply_replan(db: Session, journey: models.LearningJourney, new_steps: list) -> int:
+def apply_replan(db: Session, journey: models.LearningJourney, new_steps: list,
+                 keep_skill_ids: frozenset[str] = frozenset()) -> int:
     """Merge a fresh plan into the journey's steps in place (spec 3.6). Never commits.
 
     Completed steps are untouched. Remaining steps are matched by skill_id: matched ones
@@ -81,17 +82,20 @@ def apply_replan(db: Session, journey: models.LearningJourney, new_steps: list) 
     are deleted; new skills are inserted pending. Open quizzes on matched steps are
     dropped (their content changed); submitted quizzes stay. Duplicate remaining rows for
     one skill collapse to the lowest-order one. Returns the merged plan size; raises
-    ValueError if nothing survives filtering (caller must not wipe the path)."""
+    ValueError if nothing survives filtering (caller must not wipe the path).
+    Remaining rows for keep_skill_ids (skills the verifier set aside) are left exactly as
+    they are: not updated, not deleted, not counted."""
     steps = db.query(models.PathStep).filter(models.PathStep.journey_id == journey.id).all()
     completed = [s for s in steps if s.status == "completed"]
     remaining: dict[str, models.PathStep] = {}
     extras = []
-    for s in sorted((s for s in steps if s.status != "completed"), key=lambda s: (s.order, s.id)):
+    for s in sorted((s for s in steps if s.status != "completed" and s.skill_id not in keep_skill_ids),
+                    key=lambda s: (s.order, s.id)):
         if s.skill_id in remaining:
             extras.append(s)
         else:
             remaining[s.skill_id] = s
-    skip = {s.skill_id for s in completed}
+    skip = {s.skill_id for s in completed} | keep_skill_ids
     base = max((s.order for s in completed), default=0)
 
     seen: set[str] = set()

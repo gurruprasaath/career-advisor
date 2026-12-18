@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from app.db import crud, database, models
 from app.main import recalculate_journey
+from app.agents.verifier_agent import VerifyOutcome
 from app.schemas import FGCRCritique, LearningPath, PathStep
 
 
@@ -57,7 +58,8 @@ def test_recalculate_journey_writes_leetcode_depth_only_for_dsa_skill():
     fake_critique = FGCRCritique(feasibility=5, groundedness=5, coverage=5, realism=5, passed=True)
 
     with patch("app.agents.planner_agent.build_path", return_value=(fake_path, [])), \
-         patch("app.agents.verifier_agent.verify_path", return_value=(fake_critique, [])), \
+         patch("app.agents.verifier_agent.verify_plan",
+               return_value=VerifyOutcome(fake_path, fake_critique, [], [], [])), \
          patch("app.agents.competency_agent.explain_competencies", return_value={}):
         recalculate_journey(journey.id, db, user)
 

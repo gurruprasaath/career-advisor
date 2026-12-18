@@ -241,18 +241,20 @@ def test_loader_pin_seed_fallback_and_youtube_age(tmp_catalog, monkeypatch):
 # ---- verifier ----
 
 def test_verifier_flags_youtube_url_not_in_catalog_and_missing_resources():
-    from app.agents.verifier_agent import _hard_checks
+    from app.core.plan_rules import check_plan
     from app.schemas import GapReport, LearningPath, PathResource, PathStep, StudentProfile
     yt = PathResource(course_id="youtube:zzz", title="v", provider="YouTube", url="https://www.youtube.com/watch?v=zzz")
     steps = [PathStep(order=1, skill_id="python", skill_name="Python", objective="o", estimated_weeks=2.0, resources=[yt]),
              PathStep(order=2, skill_id="sql", skill_name="SQL", objective="o", estimated_weeks=2.0)]
     coll = MagicMock()
     coll.get.return_value = {"ids": ["course-2"], "metadatas": [{"skill_id": "sql"}]}
-    with patch("app.agents.verifier_agent.courses_collection", return_value=coll):
-        _, issues = _hard_checks(LearningPath(target_role="R", steps=steps, total_weeks=4.0),
-                                 GapReport(target_role="R"), StudentProfile(hours_per_week=10, target_role="R"))
-    assert any("possible hallucination" in i for i in issues)
-    assert "No resources attached for 'SQL'." in issues
+    with patch("app.core.plan_rules.courses_collection", return_value=coll), \
+         patch("app.core.catalog.dead_ids", return_value=set()):
+        issues = check_plan(LearningPath(target_role="R", steps=steps, total_weeks=4.0),
+                            GapReport(target_role="R"), StudentProfile(hours_per_week=10, target_role="R"))
+    assert [(i.kind, i.skill_id, i.ref) for i in issues
+            if i.kind in ("off_catalog", "no_resources")] == [
+        ("off_catalog", "python", "youtube:zzz"), ("no_resources", "sql", None)]
 
 
 def test_never_use_list_drops_a_course_from_refresh_and_loader(tmp_catalog, monkeypatch):

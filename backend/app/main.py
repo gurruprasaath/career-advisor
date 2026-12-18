@@ -543,7 +543,7 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
                         current_user: models.User = Depends(get_current_user)):
     import json
     from .agents.planner_agent import build_path
-    from .agents.verifier_agent import verify_path
+    from .agents.verifier_agent import verify_plan
     from .schemas import GapReport, StudentProfile, StudentSkill
 
     journey = db.query(models.LearningJourney).filter(
@@ -633,13 +633,13 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
                                            step.confidence_rating, has_github, lc_depth)})
 
     path, _notes = build_path(profile, partial_gap_report, revision_request=revision_request)
-    critique, _notes2 = verify_path(path, partial_gap_report, profile)
-    if not critique.passed and critique.revision_request:
-        combined_request = (revision_request + " " + critique.revision_request)
-        path, _notes3 = build_path(profile, partial_gap_report, revision_request=combined_request)
-        critique, _notes4 = verify_path(path, partial_gap_report, profile)
+    outcome = verify_plan(path, partial_gap_report, profile)
+    if outcome.advisory_low and outcome.critique.revision_request:
+        combined_request = revision_request + " " + outcome.critique.revision_request
+        path, _notes = build_path(profile, partial_gap_report, revision_request=combined_request)
+        outcome = verify_plan(path, partial_gap_report, profile)
 
-    if not path.steps:
+    if not outcome.path.steps:
         raise HTTPException(502, "Re-planning produced no steps; your path is unchanged")
 
     texts = explain_competencies(rationale_items)
@@ -650,7 +650,8 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
     # One transaction: history rows and the in-place step merge commit together.
     try:
         crud.create_competency_history_batch(db, pending_history, commit=False)
-        merged = crud.apply_replan(db, journey, path.steps)
+        merged = crud.apply_replan(db, journey, outcome.path.steps,
+                                   keep_skill_ids=frozenset(a.skill_id for a in outcome.set_aside))
         db.commit()
     except ValueError as e:
         db.rollback()
@@ -660,4 +661,4 @@ def recalculate_journey(journey_id: int, db: Session = Depends(get_db),
         raise
 
     return {"journey_id": journey_id, "regenerated_steps": merged,
-           "kept_completed_steps": len(completed), "verified": critique.passed}
+           "kept_completed_steps": len(completed), "verified": outcome.critique.passed}

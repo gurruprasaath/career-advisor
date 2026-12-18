@@ -5,7 +5,8 @@ from unittest.mock import patch
 import pytest
 
 from app.db import crud, models
-from app.schemas import FGCRCritique, LearningPath, PathStep
+from app.agents.verifier_agent import VerifyOutcome
+from app.schemas import FGCRCritique, LearningPath, PathStep, SetAsideStep
 from tests.api_helpers import make_client, register_and_login
 
 
@@ -133,11 +134,15 @@ def _endpoint_setup(monkeypatch):
     return client, Session, headers, j.id, step.id
 
 
+def _outcome(path, set_aside=(), score=5):
+    crit = FGCRCritique(feasibility=score, groundedness=score, coverage=score, realism=score, passed=True)
+    return VerifyOutcome(path, crit, [], [], list(set_aside))
+
+
 def _patches(explain=None):
     path = LearningPath(target_role="Backend Developer", steps=[_new("python", "replanned")])
-    crit = FGCRCritique(feasibility=5, groundedness=5, coverage=5, realism=5, passed=True)
     return (patch("app.agents.planner_agent.build_path", return_value=(path, [])),
-            patch("app.agents.verifier_agent.verify_path", return_value=(crit, [])),
+            patch("app.agents.verifier_agent.verify_plan", return_value=_outcome(path)),
             patch("app.agents.competency_agent.explain_competencies",
                   return_value=explain or {}))
 
@@ -175,9 +180,8 @@ def test_rationale_override_stored_in_history(monkeypatch):
 def test_explain_not_called_when_replan_empty(monkeypatch):
     client, Session, headers, jid, sid = _endpoint_setup(monkeypatch)
     empty = LearningPath(target_role="Backend Developer", steps=[])
-    crit = FGCRCritique(feasibility=5, groundedness=5, coverage=5, realism=5, passed=True)
     with patch("app.agents.planner_agent.build_path", return_value=(empty, [])), \
-         patch("app.agents.verifier_agent.verify_path", return_value=(crit, [])), \
+         patch("app.agents.verifier_agent.verify_plan", return_value=_outcome(empty)), \
          patch("app.agents.competency_agent.explain_competencies") as ex:
         r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
     assert r.status_code == 502
@@ -203,9 +207,8 @@ def test_all_skipped_plan_returns_502_and_leaves_steps_unchanged(monkeypatch):
                            objective="old", milestone="m", status="completed"))
     db.commit()
     path = LearningPath(target_role="Backend Developer", steps=[_new("git"), _new("git")])
-    crit = FGCRCritique(feasibility=5, groundedness=5, coverage=5, realism=5, passed=True)
     with patch("app.agents.planner_agent.build_path", return_value=(path, [])), \
-         patch("app.agents.verifier_agent.verify_path", return_value=(crit, [])), \
+         patch("app.agents.verifier_agent.verify_plan", return_value=_outcome(path)), \
          patch("app.agents.competency_agent.explain_competencies", return_value={}):
         r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
     assert r.status_code == 502
@@ -213,3 +216,84 @@ def test_all_skipped_plan_returns_502_and_leaves_steps_unchanged(monkeypatch):
     assert db.get(models.PathStep, sid).objective == "old"
     assert db.query(models.PathStep).count() == 2
     assert db.query(models.CompetencyHistory).count() == 0
+
+
+def _aside(skill_id):
+    return SetAsideStep(skill_id=skill_id, skill_name=skill_id.title(), reason="no catalog course")
+
+
+def test_apply_replan_keep_skill_ids_not_deleted_or_updated():
+    db, user, j = _db()
+    kept = _step(db, j, 1, "java", status="in_progress", quiz_score=55, time_spent_minutes=40)
+    _quiz(db, kept, user)
+    dup = _step(db, j, 3, "java")  # duplicate row of a kept skill is kept too
+    _step(db, j, 2, "python")
+    n = crud.apply_replan(db, j, [_new("python", "fresh"), _new("java", "ignored")],
+                          keep_skill_ids=frozenset({"java"}))
+    db.commit()
+    assert n == 1
+    db.refresh(kept)
+    assert (kept.objective, kept.order, kept.quiz_score, kept.time_spent_minutes) == ("old", 1, 55, 40)
+    assert db.get(models.PathStep, dup.id) is not None
+    assert db.query(models.Quiz).filter(models.Quiz.step_id == kept.id).count() == 1
+    assert db.query(models.PathStep).count() == 3
+
+
+def test_set_aside_row_is_not_counted_in_merged_size():
+    db, user, j = _db()
+    _step(db, j, 1, "java")
+    _step(db, j, 2, "python")
+    assert crud.apply_replan(db, j, [_new("python")], keep_skill_ids=frozenset({"java"})) == 1
+
+
+def test_set_aside_skill_keeps_its_tracker_row_untouched(monkeypatch):
+    client, Session, headers, jid, sid = _endpoint_setup(monkeypatch)
+    db = Session()
+    aside = _step(db, db.get(models.LearningJourney, jid), 2, "java", status="in_progress",
+                  quiz_score=55, time_spent_minutes=40)
+    aside_id = aside.id
+    path = LearningPath(target_role="Backend Developer", steps=[_new("python", "replanned")])
+    with patch("app.agents.planner_agent.build_path", return_value=(path, [])), \
+         patch("app.agents.verifier_agent.verify_plan",
+               return_value=_outcome(path, set_aside=[_aside("java")])), \
+         patch("app.agents.competency_agent.explain_competencies", return_value={}):
+        r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["regenerated_steps"] == 1 and r.json()["verified"] is True
+    row = Session().get(models.PathStep, aside_id)
+    assert row is not None and (row.quiz_score, row.time_spent_minutes, row.objective) == (55, 40, "old")
+    assert row.status == "in_progress"
+
+
+def test_all_set_aside_returns_502_and_changes_nothing(monkeypatch):
+    client, Session, headers, jid, sid = _endpoint_setup(monkeypatch)
+    empty = LearningPath(target_role="Backend Developer", steps=[])
+    with patch("app.agents.planner_agent.build_path", return_value=(empty, [])), \
+         patch("app.agents.verifier_agent.verify_plan",
+               return_value=_outcome(empty, set_aside=[_aside("python")])), \
+         patch("app.agents.competency_agent.explain_competencies", return_value={}):
+        r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
+    assert r.status_code == 502
+    db = Session()
+    row = db.get(models.PathStep, sid)
+    assert (row.objective, row.status, row.quiz_score) == ("old", "struggling", 40)
+    assert db.query(models.PathStep).count() == 1
+    assert db.query(models.CompetencyHistory).count() == 0
+
+
+def test_advisory_low_replans_once(monkeypatch):
+    client, Session, headers, jid, sid = _endpoint_setup(monkeypatch)
+    path = LearningPath(target_role="Backend Developer", steps=[_new("python", "replanned")])
+    low = _outcome(path, score=1)
+    low.critique.revision_request = "tighten objectives"
+    assert low.advisory_low
+    with patch("app.agents.planner_agent.build_path", return_value=(path, [])) as bp, \
+         patch("app.agents.verifier_agent.verify_plan", side_effect=[low, _outcome(path)]) as vp, \
+         patch("app.agents.competency_agent.explain_competencies", return_value={}):
+        r = client.post(f"/api/tracker/journey/{jid}/recalculate", headers=headers)
+    assert r.status_code == 200, r.text
+    assert bp.call_count == 2 and vp.call_count == 2
+    first, second = (c.kwargs["revision_request"] for c in bp.call_args_list)
+    assert "tighten objectives" not in first
+    assert second.endswith("tighten objectives") and second.startswith(first)
+    assert r.json()["verified"] is True

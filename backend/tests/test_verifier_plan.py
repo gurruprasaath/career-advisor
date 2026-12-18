@@ -134,3 +134,23 @@ def test_old_cached_result_without_new_fields_still_loads():
     del data["repairs"], data["set_aside"]
     old = AdvisorResult.model_validate_json(json.dumps(data))  # ...and an old payload without them loads
     assert old.repairs == [] and old.set_aside == []
+
+
+def test_critique_scores_are_clamped():
+    c = Critique.model_validate({"feasibility": 3, "groundedness": 3, "coverage": 0, "realism": 7,
+                                 "issues": [], "revision_request": ""})
+    assert c.realism == 5.0 and c.coverage == 1.0
+
+
+def test_verifier_prompt_gets_compact_path_without_urls_or_subtopics():
+    step = _step(1, "python", weeks=3.0, resources=["c-py"])
+    step.milestone = "ship a CLI"
+    with patch("app.agents.verifier_agent.chat_json", return_value=GOOD) as cj:
+        va.advisory_critique(_path([step]), _report("python"), PROFILE)
+    prompt = cj.call_args.args[0]
+    path_json = prompt.split("Path:\n", 1)[1].strip()
+    assert "http" not in prompt and step.subtopics[0].name not in prompt and "subtopic" not in path_json
+    assert "\n" not in path_json and ", " not in path_json and '": ' not in path_json
+    for needle in ('"order":1', '"skill_name":"Python"', '"estimated_weeks":3.0', '"objective":"o"',
+                   '"milestone":"ship a CLI"'):
+        assert needle in path_json

@@ -113,6 +113,14 @@ class LearningPath(BaseModel):
     rationale: str = ""
 
 
+class SetAsideStep(BaseModel):
+    """A gap step taken out of the plan because the rules could not repair it."""
+    skill_id: str
+    skill_name: str
+    reason: str
+    roadmap_url: str = ""
+
+
 class FGCRCritique(BaseModel):
     """Verifier scores on the FGCR rubric (each 1-5)."""
     feasibility: float = Field(ge=0, le=5)

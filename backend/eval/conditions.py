@@ -24,7 +24,7 @@ from app.core.gap_engine import compute_gaps
 from app.core.graph import AdvisorState, plan_node, route_after_verify, verify_node
 from app.schemas import PathResource, StudentProfile
 
-from .common import profile_path
+from .common import JUDGE_MODEL, profile_path
 from .metrics import map_skill, plan_from_path, score_plan
 
 
@@ -42,8 +42,9 @@ def _make_wrapper(name, orig):
         t0 = time.perf_counter()
         try:
             return orig(*a, **k)
-        finally:
-            CALLS.append({"agent": name, "seconds": round(time.perf_counter() - t0, 3)})
+        finally:  # the offline judge goes through the verifier's chat_json with its own model
+            agent = "judge" if k.get("model") == JUDGE_MODEL else name
+            CALLS.append({"agent": agent, "seconds": round(time.perf_counter() - t0, 3)})
     return wrapper
 
 

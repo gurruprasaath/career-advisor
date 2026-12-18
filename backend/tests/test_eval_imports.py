@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.mark.parametrize("mod", ["eval.common", "eval.conditions", "eval.bench_latency",
                                  "eval.gap_stability", "eval.run_matrix", "eval.threshold_study",
-                                 "eval.fault_injection", "scripts.find_missing_skills"])
+                                 "eval.fault_injection", "eval.fault_study", "eval.metrics",
+                                 "scripts.find_missing_skills"])
 def test_imports(mod):
     importlib.import_module(mod)
 
@@ -43,6 +44,25 @@ def test_instrument_counts_chat_json_calls_per_agent(monkeypatch):
     C.drain_calls()
     assert planner.chat_json("p", Out) == Out(x=1)
     assert [c["agent"] for c in C.drain_calls()] == ["planner"]
+
+
+def test_instrument_times_judge_calls_as_judge(monkeypatch):
+    import app.agents.verifier_agent as verifier
+    import app.core.llm as llm
+    from pydantic import BaseModel
+    from eval import conditions as C
+    from eval.common import JUDGE_MODEL
+
+    class Out(BaseModel):
+        x: int
+
+    monkeypatch.setattr(llm, "_chat", lambda *a, **k: '{"x": 1}')
+    monkeypatch.setattr(verifier, "chat_json", verifier.chat_json)  # restored after the test
+    C.instrument()
+    C.drain_calls()
+    verifier.chat_json("p", Out)
+    verifier.chat_json("p", Out, model=JUDGE_MODEL)
+    assert [c["agent"] for c in C.drain_calls()] == ["verifier", "judge"]
 
 
 def test_v2_result_paths_do_not_point_at_v1_files():

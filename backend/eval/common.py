@@ -36,6 +36,9 @@ MATRIX_JSONL = RESULTS / "matrix_v2.jsonl"
 MATRIX_ENV = RESULTS / "environment_matrix_v2.json"
 
 
+JUDGE_MODEL = "gemma3:12b"  # advisory judge for the verifier studies (a different model from the planner's)
+
+
 def latency_paths(live: bool = False) -> tuple:
     tag = "v2_live" if live else "v2"
     return RESULTS / f"latency_{tag}.jsonl", RESULTS / f"environment_latency_{tag}.json"

@@ -1,6 +1,6 @@
 """Synthetic learner profiles for the evaluation (written for this study, not real people).
 
-Four levels / backgrounds so that the same role is evaluated for learners with different gaps.
+Five levels / backgrounds so that the same role is evaluated for learners with different gaps.
 """
 
 PROFILES = {
@@ -40,6 +40,16 @@ PROFILES = {
             "automation scripts, manages networking and firewalls, and has deployed services with Docker and "
             "Kubernetes on AWS. Builds CI/CD pipelines with Jenkins and GitHub Actions, monitors services with "
             "Prometheus and Grafana, and uses Terraform for infrastructure as code."
+        ),
+    },
+    "backend_beginner": {
+        "education": "B.Sc. Computer Applications, graduated 2026",
+        "hours_per_week": 6,
+        "resume": (
+            "Recent graduate looking for a first backend role. Writes Java for coursework and has used MySQL for "
+            "database assignments (joins, indexes, normalisation). Built a small library-management REST API with "
+            "Spring Boot and tested its endpoints with Postman. Uses Git and GitHub for personal projects. "
+            "No internship, no cloud or container experience yet."
         ),
     },
 }

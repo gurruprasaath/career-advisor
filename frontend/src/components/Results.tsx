@@ -12,7 +12,7 @@ import { useJobRecommendations } from '../api/jobs'
 import { useInterviewTips } from '../api/interview'
 import type {
   AdvisorResult, FGCRCritique, JobEvent, LearningPath, MarketDemandProfile, PathStep,
-  ResumeReviewResult, SkillGap, StudentProfile,
+  ResumeReviewResult, SetAsideStep, SkillGap, StudentProfile,
 } from '../api/types'
 import '../styles/results.css'
 
@@ -20,6 +20,7 @@ const GAP_LIMIT = 8
 const EVENT_LIMIT = 6
 
 const pctOf = (share: number) => Math.round(share * 100)
+const passText = (n: number) => `${n} steps pass all rule checks`
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 type Tier = { label: string; tone: Tone }
@@ -310,20 +311,49 @@ function ActivityCard({ events }: { events: JobEvent[] }) {
   )
 }
 
-function VerifierCard({ critique, revisions }: { critique: FGCRCritique | null; revisions: number }) {
+function VerifierCard({ critique, revisions, steps, repairs }: {
+  critique: FGCRCritique | null; revisions: number; steps: number; repairs: string[]
+}) {
   if (!critique) return null
   return (
-    <SideCard title="Verifier" aside={<Chip tone={critique.passed ? 'green' : 'coral'}>{critique.passed ? 'Passed' : 'Issues remain'}</Chip>}>
+    <SideCard title="Verifier" aside={<Chip tone={critique.passed ? 'green' : 'coral'}>{critique.passed ? 'Rules passed' : 'Needs attention'}</Chip>}>
+      <KeyValues rows={[
+        ...(critique.passed ? [['Checked', passText(steps)] as [string, string]] : []),
+        ['Revision loops', revisions],
+      ]} />
+      {repairs.length > 0 && (
+        <><Eyebrow>Repaired</Eyebrow><ul className="res-list">{repairs.map((r, i) => <li key={i}>{r}</li>)}</ul></>
+      )}
+      <Eyebrow>Reviewer's opinion (advice)</Eyebrow>
       <KeyValues rows={[
         ['Feasibility', `${critique.feasibility.toFixed(1)} / 5`],
         ['Groundedness', `${critique.groundedness.toFixed(1)} / 5`],
         ['Coverage', `${critique.coverage.toFixed(1)} / 5`],
         ['Realism', `${critique.realism.toFixed(1)} / 5`],
-        ['Revision loops', revisions],
       ]} />
       {critique.issues.length > 0 && (
         <ul className="res-list">{critique.issues.map((i, k) => <li key={k}>{i}</li>)}</ul>
       )}
+    </SideCard>
+  )
+}
+
+function SetAsideCard({ items }: { items: SetAsideStep[] }) {
+  if (items.length === 0) return null
+  return (
+    <SideCard title="Set aside">
+      {items.map((it) => (
+        <div className="res-item" key={it.skill_id}>
+          <div className="row-title">{it.skill_name}</div>
+          <p className="res-muted">{it.reason}</p>
+          {it.roadmap_url && (
+            <a href={it.roadmap_url} target="_blank" rel="noreferrer">
+              Roadmap <Icon name="external" size={14} />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      ))}
     </SideCard>
   )
 }
@@ -428,14 +458,13 @@ export default function Results({ result, journeyId, onRestart, events = [] }: {
   if (critique) {
     const avg = (critique.feasibility + critique.groundedness + critique.coverage + critique.realism) / 4
     kpis.push({
-      label: 'Verifier score', value: `${avg.toFixed(1)}/5`,
-      sub: critique.passed ? 'passed' : 'issues remain', subTone: critique.passed ? 'up' : 'coral',
+      label: "Reviewer's score", value: `${avg.toFixed(1)}/5`, sub: 'advice',
     })
   }
 
   const subtitle = [
     total > 0 && `${matched} of ${total} role skills already at market level`,
-    critique && (critique.passed ? 'plan verified by the critic agent' : 'critic agent review: issues remain'),
+    critique && critique.passed && passText(path?.steps.length ?? 0),
   ].filter(Boolean).join(' · ')
 
   const tabs = [
@@ -484,7 +513,9 @@ export default function Results({ result, journeyId, onRestart, events = [] }: {
         <aside>
           <DemandCard demand={result.demand} gapIds={new Set(report.gaps.map((g) => g.skill_id))} />
           <ActivityCard events={events} />
-          <VerifierCard critique={critique} revisions={result.revisions_used} />
+          <VerifierCard critique={critique} revisions={result.revisions_used}
+            steps={path?.steps.length ?? 0} repairs={result.repairs ?? []} />
+          <SetAsideCard items={result.set_aside ?? []} />
           <ResumeCard review={result.resume_review} />
           <InterviewTipsCard journeyId={jid} />
           <RecommendedJobsCard journeyId={jid} />

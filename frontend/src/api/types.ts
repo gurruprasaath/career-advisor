@@ -99,6 +99,13 @@ export interface FGCRCritique {
   revision_request: string
 }
 
+export interface SetAsideStep {
+  skill_id: string
+  skill_name: string
+  reason: string
+  roadmap_url: string
+}
+
 export interface AdvisorResult {
   profile: StudentProfile
   demand: MarketDemandProfile
@@ -108,6 +115,8 @@ export interface AdvisorResult {
   resume_review: ResumeReviewResult | null
   revisions_used: number
   notes: string[]
+  repairs?: string[]
+  set_aside?: SetAsideStep[]
 }
 
 export interface AdviseRequest {

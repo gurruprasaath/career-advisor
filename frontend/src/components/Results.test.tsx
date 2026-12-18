@@ -16,12 +16,12 @@ const RESULT: AdvisorResult = {
   notes: [],
 }
 
-function renderResults() {
+function renderResults(result: AdvisorResult = RESULT) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <Results result={RESULT} journeyId={null} onRestart={vi.fn()} />
+        <Results result={result} journeyId={null} onRestart={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -44,6 +44,20 @@ function mockBothEndpoints(overrides: { jobs?: Response; tips?: Response } = {})
     if (url.includes('/api/interview-tips')) return Promise.resolve(overrides.tips ?? defaultTips)
     throw new Error(`unexpected fetch in test: ${url}`)
   }))
+}
+
+const step = (n: number) => ({
+  order: n, skill_id: `s${n}`, skill_name: `Skill ${n}`, objective: 'obj', resources: [],
+  estimated_weeks: 2, milestone: 'ms',
+})
+
+function withCritique(extra: Partial<AdvisorResult> = {}, passed = true): AdvisorResult {
+  return {
+    ...RESULT,
+    path: { target_role: 'Data Engineer', steps: [step(1), step(2)], total_weeks: 4, rationale: '' },
+    critique: { feasibility: 4, groundedness: 3.5, coverage: 4.5, realism: 4, passed, issues: [], revision_request: '' },
+    ...extra,
+  }
 }
 
 describe('Results', () => {
@@ -95,5 +109,67 @@ describe('Results', () => {
 
     await waitFor(() => expect(screen.getByText(/No job matches available/)).toBeInTheDocument())
     expect(screen.getByText(/No interview tips available/)).toBeInTheDocument()
+  })
+
+  describe('verifier', () => {
+    beforeEach(() => mockBothEndpoints())
+
+    it('shows the number of steps that pass all rule checks', () => {
+      renderResults(withCritique())
+      expect(screen.getByText('Checked').parentElement).toHaveTextContent('2 steps pass all rule checks')
+      expect(screen.getByText('Rules passed')).toBeInTheDocument()
+    })
+
+    it('lists repairs when present and omits the list when absent', () => {
+      renderResults(withCritique({ repairs: ['Moved Docker before Kubernetes'] }))
+      expect(screen.getByText('Repaired')).toBeInTheDocument()
+      expect(screen.getByText('Moved Docker before Kubernetes')).toBeInTheDocument()
+    })
+
+    it('omits the Repaired list when there are no repairs', () => {
+      renderResults(withCritique({ repairs: [] }))
+      expect(screen.queryByText('Repaired')).toBeNull()
+    })
+
+    it("labels the four scores as the reviewer's opinion (advice)", () => {
+      renderResults(withCritique())
+      expect(screen.getByText("Reviewer's opinion (advice)")).toBeInTheDocument()
+      expect(screen.getByText("Reviewer's score")).toBeInTheDocument()
+      expect(screen.getByText('advice')).toBeInTheDocument()
+      expect(screen.getByText('Feasibility').parentElement).toHaveTextContent('4.0 / 5')
+    })
+
+    it('shows a Set aside card with reason and roadmap link only when steps were set aside', () => {
+      const { unmount } = renderResults(withCritique())
+      expect(screen.queryByText('Set aside')).toBeNull()
+      unmount()
+      renderResults(withCritique({
+        set_aside: [
+          { skill_id: 'k8s', skill_name: 'Kubernetes', reason: 'Needs Docker first', roadmap_url: 'https://roadmap.sh/kubernetes' },
+          { skill_id: 'x', skill_name: 'Rust', reason: 'No resources found', roadmap_url: '' },
+        ],
+      }))
+      expect(screen.getByText('Set aside')).toBeInTheDocument()
+      expect(screen.getByText('Kubernetes')).toBeInTheDocument()
+      expect(screen.getByText('Needs Docker first')).toBeInTheDocument()
+      expect(screen.getByText('No resources found')).toBeInTheDocument()
+      const links = screen.getAllByRole('link', { name: /Roadmap/ })
+      expect(links).toHaveLength(1)
+      expect(links[0]).toHaveAttribute('href', 'https://roadmap.sh/kubernetes')
+      expect(links[0]).toHaveAttribute('target', '_blank')
+      expect(links[0]).toHaveAttribute('rel', 'noreferrer')
+    })
+
+    it('never says "issues remain"', () => {
+      renderResults(withCritique())
+      expect(screen.queryByText(/issues remain/i)).toBeNull()
+    })
+
+    it('renders a result with no repairs or set_aside fields', () => {
+      renderResults(withCritique())
+      expect(screen.getByText('Verifier')).toBeInTheDocument()
+      expect(screen.queryByText('Repaired')).toBeNull()
+      expect(screen.queryByText('Set aside')).toBeNull()
+    })
   })
 })

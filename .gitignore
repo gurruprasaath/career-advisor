@@ -33,3 +33,11 @@ backend/.jwt_secret
 
 # Course catalog snapshots (backend/app/core/catalog.py); commit the pinned one with git add -f
 backend/app/data/catalog/
+
+# Real job postings fetched with scripts/refresh_snapshot.py; never commit them
+backend/app/data/postings/
+
+# Reports and papers
+*.docx
+*.xlsx
+*.pdf

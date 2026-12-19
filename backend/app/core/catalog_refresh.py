@@ -2,7 +2,6 @@
 
     python -m app.core.catalog_refresh [--source mslearn nptel fcc youtube] [--dry-run]
 
-Design: docs/superpowers/specs/2026-12-09-auto-refreshing-course-catalog-design.md.
 Pulls candidates from sources whose terms allow automated access (Microsoft Learn catalog
 API, NPTEL, freeCodeCamp, YouTube Data API), maps each to one taxonomy skill or none by
 embedding similarity, link-checks what it keeps and writes data/catalog/:

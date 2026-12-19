@@ -24,8 +24,8 @@ $Port = [int](Cfg 'PORT' 8701)
 $FrontPort = [int](Cfg 'FRONTEND_PORT' 5173)
 $OllamaUrl = (Cfg 'OLLAMA_URL' 'http://127.0.0.1:11434').TrimEnd('/')
 $Model = Cfg 'OLLAMA_MODEL' 'qwen2.5:7b-instruct'
-if ((Cfg 'JOB_PROVIDER' 'snapshot') -ne 'snapshot') {
-    Write-Host "JOB_PROVIDER in backend\.env is not 'snapshot' - the demo will need internet for job postings. Set JOB_PROVIDER=snapshot for offline use." -ForegroundColor Yellow
+if ((Cfg 'JOB_PROVIDER' 'snapshot') -notin 'snapshot', 'sample') {
+    Write-Host "JOB_PROVIDER in backend\.env needs internet for job postings. Set JOB_PROVIDER=sample for offline use." -ForegroundColor Yellow
 }
 
 # 1. Python

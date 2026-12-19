@@ -41,9 +41,10 @@ def test_snapshot_id_changes_with_content(tmp_path):
     assert SnapshotJobProvider(tmp_path).snapshot_id != a
 
 
-def test_market_profile_carries_source_and_date(monkeypatch):
+def test_market_profile_carries_source_and_date(monkeypatch, tmp_path):
     from app.agents import market_agent
-    monkeypatch.setattr(market_agent, "get_job_provider", lambda: SnapshotJobProvider())
+    _write(tmp_path, "Data Scientist", text="Python and SQL")
+    monkeypatch.setattr(market_agent, "get_job_provider", lambda: SnapshotJobProvider(tmp_path))
     demand, _, _ = market_agent.analyse_market("Data Scientist")
     assert demand.source == "snapshot"
     assert demand.as_of == "2026-10-08"
